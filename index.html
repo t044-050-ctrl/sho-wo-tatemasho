@@ -2,11 +2,8 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>商を立てましょう</title>
-    <meta property="og:title" content="商を立てましょう">
-    <meta property="og:description" content="【４年算数わり算の筆算】商を立てる練習アプリです。">
-    <meta property="og:type" content="website">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: 子どもにも読みやすい丸ゴシック -->
@@ -205,8 +202,98 @@
             animation: starPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
+        /* 合格証・超合格証の名前入力欄は文字入力を許可 */
+        .cert-name-input {
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        /* 金色超合格証のキラッと光る背景グラデーション */
+        .super-cert-bg {
+            background: linear-gradient(135deg, #fef9c3 0%, #fde047 28%, #fef08a 52%, #f59e0b 82%, #fef3c7 100%);
+        }
+
         ::-webkit-scrollbar {
             display: none;
+        }
+
+        /* スマートフォンでは固定ステージを解除し、縦スクロールできる画面にする */
+        @media (max-width: 700px) {
+            html, body {
+                width: 100%; height: auto; min-height: 100%;
+                overflow-x: hidden; overflow-y: auto;
+                display: block; -webkit-overflow-scrolling: touch;
+            }
+            #game-stage {
+                width: 100%; height: auto; min-height: 100vh; min-height: 100dvh;
+                transform: none !important; border-radius: 0; box-shadow: none;
+                overflow: visible;
+            }
+            #app-header {
+                height: auto; min-height: 3.5rem; padding: .5rem .65rem;
+                align-items: flex-start; gap: .4rem;
+            }
+            #app-header > div:last-child { gap: .35rem; flex-wrap: wrap; justify-content: flex-end; }
+            #btn-mute, #btn-home { padding: .35rem .6rem; font-size: .75rem; }
+            #header-mini-brand { padding: .3rem .55rem; gap: .35rem; }
+            #header-mini-brand span { font-size: .72rem; }
+            #header-icon-slot { width: 1.5rem; height: 1.5rem; }
+            #solo-hud, #battle-hud { margin: 0; gap: .3rem; flex-wrap: wrap; justify-content: center; }
+            #solo-hud > div, #battle-hud { padding-left: .5rem; padding-right: .5rem; font-size: .68rem; }
+            #screen-title, #screen-lobby { flex: none; min-height: calc(100dvh - 3.5rem); justify-content: flex-start; padding: 1rem .75rem 1.5rem; }
+            #screen-title > div:first-child { gap: .65rem; margin-bottom: .9rem; }
+            #title-hero-icon { width: 3.5rem; height: 3.5rem; }
+            #screen-title h1 { font-size: clamp(1.45rem, 7vw, 2.25rem); line-height: 1.2; letter-spacing: .02em; }
+            #screen-title > div:first-child > div:last-child > div { font-size: .58rem; line-height: 1.35; }
+            #screen-title > div:nth-child(2) {
+                display: flex; flex-direction: column; width: 100%; gap: .9rem;
+                padding: 1rem; border-width: 3px; border-radius: 1.25rem;
+            }
+            #screen-title > div:nth-child(2) > div { width: 100%; padding: 0; border: 0; }
+            #screen-title > div:nth-child(2) > div:first-child { border-bottom: 2px dashed #e2e8f0; padding-bottom: .85rem; }
+            #screen-title h2 { font-size: .95rem; }
+            #screen-title .grid-cols-12 { display: flex; }
+            #screen-title .grid-cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            #screen-title .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            #screen-title .opt-btn { padding: .55rem .25rem; font-size: .72rem; }
+            #screen-title .bg-amber-50, #screen-title .bg-sky-50 { padding: .85rem; }
+            #screen-title .text-lg { font-size: 1rem; }
+            #screen-lobby > div { padding: 1.1rem .9rem; border-width: 3px; }
+            #screen-lobby h2 { font-size: 1.35rem; line-height: 1.3; }
+            #screen-lobby input { max-width: 100%; }
+            #screen-game { flex: none; min-height: calc(100dvh - 3.5rem); height: auto; padding: .4rem .65rem 1rem; gap: .65rem; }
+            #screen-game > div:first-child { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: .6rem; }
+            #screen-game > div:first-child > aside:first-child {
+                width: 100%; margin: 0; padding: .65rem; border-radius: 1rem;
+            }
+            #screen-game > div:first-child > aside:first-child > ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem; }
+            #screen-game > div:first-child > aside:first-child li { padding: .35rem .45rem; font-size: .7rem; gap: .25rem; }
+            #screen-game > div:first-child > aside:first-child li span:last-child { font-size: .58rem; }
+            #guide-hint-box { margin-top: .45rem; padding: .45rem; font-size: .68rem; }
+            #my-board-wrapper { width: 100%; max-width: none; min-height: 330px; height: auto; padding: 2.6rem .35rem .65rem; border-width: 3px; border-radius: 1rem; overflow: auto; }
+            #my-hissan-container { max-width: 100%; overflow-x: auto; justify-content: flex-start; }
+            #error-bubble { top: .3rem; right: .3rem; font-size: .68rem; padding: .3rem .5rem; }
+            #my-red-maru svg { width: min(75vw, 300px); height: auto; }
+            #my-maru-label { bottom: .35rem; font-size: 1rem; padding: .35rem .8rem; }
+            #opponent-monitor { width: 100%; height: 210px; }
+            #screen-game > div:last-child { padding-top: 0; }
+            #screen-game > div:last-child > div {
+                width: 100%; padding: .5rem; border-radius: 1rem;
+                display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .4rem;
+            }
+            #screen-game .num-btn { width: 100%; height: 48px; padding: .2rem; font-size: 1.15rem; }
+            #screen-game > div:last-child > div > .w-2 { display: none; }
+            #screen-game #btn-submit { width: 100%; height: 48px; margin: 0; font-size: .85rem; }
+            #modal-stage-clear, #modal-battle-result, #modal-confirm, #modal-certificate { position: fixed; overflow-y: auto; padding: .75rem; }
+            #modal-stage-clear > div, #modal-battle-result > div, #modal-confirm > div, #cert-card { padding: 1rem; border-width: 3px; }
+            #modal-battle-result h2 { font-size: 1.65rem; }
+            #modal-stage-clear h2 { font-size: 1.35rem; }
+        }
+
+        @media (max-width: 380px) {
+            #screen-title .grid-cols-3 { grid-template-columns: 1fr; }
+            #screen-game > div:last-child > div { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+            #app-header { flex-wrap: wrap; }
         }
     </style>
 </head>
@@ -662,6 +749,83 @@
             </div>
         </div>
 
+        <!-- ==================== 7. 合格証（ステージ5クリア）＆ 超合格証（ステージ10クリア）モーダル ==================== -->
+        <div id="modal-certificate" class="hidden absolute inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex flex-col items-center justify-center p-5">
+            
+            <!-- スクショ（カメラボタン）対象：賞状カード本体 -->
+            <div id="cert-card" class="w-full max-w-2xl rounded-3xl p-7 relative shadow-2xl border-8 transition-all bg-gradient-to-br from-pink-50 via-rose-50 to-pink-100 border-pink-300">
+                <!-- 四隅の飾り -->
+                <div id="cert-corner-tl" class="absolute top-3 left-3 text-2xl">🌸</div>
+                <div id="cert-corner-tr" class="absolute top-3 right-3 text-2xl">🎀</div>
+                <div id="cert-corner-bl" class="absolute bottom-3 left-3 text-2xl">✨</div>
+                <div id="cert-corner-br" class="absolute bottom-3 right-3 text-2xl">🌸</div>
+
+                <!-- 賞状ヘッダー -->
+                <div class="flex flex-col items-center text-center">
+                    <div id="cert-ribbon" class="inline-flex items-center gap-2 bg-pink-500 text-white text-xs font-black px-4 py-1 rounded-full shadow-sm mb-2">
+                        <span>🎀 わり算の筆算マスター認定 🎀</span>
+                    </div>
+                    <h2 id="cert-main-title" class="text-4xl font-black tracking-[0.25em] text-pink-600 drop-shadow-sm mb-4">
+                        合格証
+                    </h2>
+
+                    <!-- 名前入力欄（カメラ撮影時は枠線なしの綺麗な印字として描画） -->
+                    <div class="w-full max-w-md flex items-end justify-center gap-2 mb-4 border-b-2 border-pink-400 pb-1.5">
+                        <input id="cert-name-input" type="text" maxlength="16" placeholder="ここにおなまえを入れてね"
+                            class="cert-name-input w-full text-center text-2xl font-black text-slate-800 bg-white/80 focus:bg-white rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-pink-400 placeholder:text-slate-400 placeholder:text-base">
+                        <span class="text-xl font-black text-slate-700 flex-shrink-0 pb-1">さん</span>
+                    </div>
+
+                    <!-- 本文 -->
+                    <p id="cert-body-text" class="text-base font-extrabold text-slate-700 leading-relaxed mb-4 px-4">
+                        あなたは「商を立てましょう」の<br>
+                        <span id="cert-course-label" class="text-pink-600 font-black">【1けた ÷ 商1けた（あまりなし）】</span>コースで<br>
+                        みごと <span id="cert-stage-label" class="font-black text-lg text-pink-700">ステージ5</span> までクリアしました！<br>
+                        そのすばらしい計算力をたたえ、ここに合格を証します。
+                    </p>
+
+                    <!-- スコア・日付・ハンコエリア -->
+                    <div class="w-full flex items-center justify-between bg-white/75 rounded-2xl px-5 py-3 border-2 border-pink-200">
+                        <div class="text-left">
+                            <div class="text-xs font-bold text-slate-500" id="cert-date-text">2026年12月5日</div>
+                            <div class="text-lg font-black text-slate-800">
+                                きろく：<span id="cert-score-text" class="text-2xl text-pink-600">0</span> pt
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            <div id="cert-mini-icon" class="w-11 h-11"></div>
+                            <div id="cert-stamp" class="w-14 h-14 rounded-full border-4 border-rose-500 text-rose-600 font-black text-xs flex flex-col items-center justify-center leading-tight transform -rotate-12 bg-white shadow-sm">
+                                <span>たいへん</span>
+                                <span>よくでき</span>
+                                <span>ました💮</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- スクショ保存完了トースト -->
+            <div id="cert-toast" class="hidden mt-2 bg-emerald-600 text-white text-xs font-black px-4 py-1.5 rounded-full shadow">
+                📸 賞状の画像をほぞんしました！
+            </div>
+
+            <!-- 賞状の外側：カメラボタン＆次のアクションボタン -->
+            <div class="w-full max-w-2xl mt-4 flex items-center justify-center gap-3 flex-wrap">
+                <button onclick="downloadCertificateImage()" class="px-5 py-3 bg-white hover:bg-slate-100 text-slate-800 font-black text-base rounded-2xl shadow-lg border-2 border-slate-300 flex items-center gap-2 active:scale-95 transition">
+                    <span class="text-xl">📷</span>
+                    <span>しょうじょうを とる（保存）</span>
+                </button>
+
+                <button id="btn-challenge-super" onclick="startSuperChallenge()" class="px-6 py-3 bg-gradient-to-r from-amber-400 via-yellow-500 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-slate-950 font-black text-base rounded-2xl shadow-lg border-2 border-yellow-200 flex items-center gap-2 active:scale-95 transition">
+                    <span>👑 「超合格証」に挑戦する！ ▶</span>
+                </button>
+
+                <button id="btn-cert-home" onclick="returnToTitle()" class="px-6 py-3 bg-sky-500 hover:bg-sky-600 text-white font-black text-base rounded-2xl shadow-lg active:scale-95 transition">
+                    🏠 はじめにもどる
+                </button>
+            </div>
+        </div>
+
     </div>
 
     <!-- ==================== 通信対戦バックエンド（ホスト・ゲスト独立チャンネル同期：競合・巻き戻り防止） ==================== -->
@@ -889,6 +1053,8 @@
         function setupIconsAndFavicon() {
             document.getElementById('title-hero-icon').innerHTML = CUTE_DIVIDE_SVG;
             document.getElementById('header-icon-slot').innerHTML = CUTE_DIVIDE_SVG;
+            const certIconSlot = document.getElementById('cert-mini-icon');
+            if (certIconSlot) certIconSlot.innerHTML = CUTE_DIVIDE_SVG;
 
             const svgBlob = new Blob([CUTE_DIVIDE_SVG], { type: 'image/svg+xml' });
             const url = URL.createObjectURL(svgBlob);
@@ -1067,26 +1233,24 @@
         }
 
         /* ==========================================================================
-           5. わり算問題生成エンジン（空位「0」は5ステージ＝15問ごとに1回だけ出題）
+           5. わり算問題生成エンジン（空位「0」は5ステージ＝15問ごとに1回だけ出題・重複防止）
            ========================================================================== */
         function randInt(min, max) {
             return Math.floor(Math.random() * (max - min + 1)) + min;
         }
 
-        // 15問（5ステージ）ごとの空位スケジュール管理
+        // 15問（5ステージ）ごとの空位スケジュール管理 ＆ 重複出題防止履歴
         let cycleCounter = 0;
         let zeroSlotInCycle = randInt(0, 14);
+        const recentProblemKeys = [];
 
         function resetZeroSchedule() {
             cycleCounter = 0;
             zeroSlotInCycle = randInt(0, 14);
+            recentProblemKeys.length = 0;
         }
 
         function generateDivisionProblem(settings, forceZero = null) {
-            const dDigits = settings.divisor === 'mix' ? randInt(1, 3) : parseInt(settings.divisor, 10);
-            let qDigits = settings.quotient === 'mix' ? randInt(1, 3) : parseInt(settings.quotient, 10);
-            const remMode = settings.remainder === 'mix' ? (Math.random() < 0.5 ? 'none' : 'with') : settings.remainder;
-
             // 5ステージ（15問）サイクルで1回だけ空位（商に0を含む問題）を割り当てる
             let allowZeroInQuotient = false;
             if (forceZero !== null) {
@@ -1098,50 +1262,58 @@
                 }
                 if (posInCycle === zeroSlotInCycle && settings.quotient !== '1') {
                     allowZeroInQuotient = true;
-                    if (qDigits === 1) qDigits = randInt(2, 3); // ミックス時は2けた以上にする
                 }
                 cycleCounter++;
             }
 
-            let divisor = 2;
-            if (dDigits === 1) divisor = randInt(2, 9);
-            else if (dDigits === 2) divisor = randInt(11, 98);
-            else divisor = randInt(102, 499);
-
-            let quotient = 1;
-            if (qDigits === 1) {
-                quotient = randInt(2, 9);
-            } else if (qDigits === 2) {
-                if (allowZeroInQuotient) {
-                    // 必ず0を含む2桁（例: 10, 20, 70...）
-                    quotient = randInt(1, 9) * 10;
-                } else {
-                    // 0を含まない2桁（11〜99で一の位が0でない）
-                    quotient = randInt(1, 9) * 10 + randInt(1, 9);
+            let problem = null;
+            for (let attempt = 0; attempt < 60; attempt++) {
+                const dDigits = settings.divisor === 'mix' ? randInt(1, 3) : parseInt(settings.divisor, 10);
+                let qDigits = settings.quotient === 'mix' ? randInt(1, 3) : parseInt(settings.quotient, 10);
+                if (allowZeroInQuotient && qDigits === 1) {
+                    qDigits = randInt(2, 3);
                 }
-            } else {
-                if (allowZeroInQuotient) {
-                    // 必ず0を含む3桁（例: 204, 308, 120...）
-                    if (Math.random() < 0.75) {
-                        quotient = randInt(1, 9) * 100 + randInt(1, 9);
+                const remMode = settings.remainder === 'mix' ? (Math.random() < 0.5 ? 'none' : 'with') : settings.remainder;
+
+                let divisor = 2;
+                if (dDigits === 1) divisor = randInt(2, 9);
+                else if (dDigits === 2) divisor = randInt(11, 98);
+                else divisor = randInt(102, 499);
+
+                let quotient = 1;
+                if (qDigits === 1) {
+                    quotient = randInt(2, 9);
+                } else if (qDigits === 2) {
+                    if (allowZeroInQuotient) {
+                        quotient = randInt(1, 9) * 10;
                     } else {
-                        quotient = randInt(1, 9) * 100 + randInt(1, 9) * 10;
+                        quotient = randInt(1, 9) * 10 + randInt(1, 9);
                     }
                 } else {
-                    // 0を含まない3桁
-                    quotient = randInt(1, 9) * 100 + randInt(1, 9) * 10 + randInt(1, 9);
+                    if (allowZeroInQuotient) {
+                        if (Math.random() < 0.75) {
+                            quotient = randInt(1, 9) * 100 + randInt(1, 9);
+                        } else {
+                            quotient = randInt(1, 9) * 100 + randInt(1, 9) * 10;
+                        }
+                    } else {
+                        quotient = randInt(1, 9) * 100 + randInt(1, 9) * 10 + randInt(1, 9);
+                    }
+                }
+
+                const remainder = remMode === 'none' ? 0 : randInt(1, divisor - 1);
+                const dividend = divisor * quotient + remainder;
+                const key = `${dividend}/${divisor}`;
+
+                problem = { divisor, dividend, quotient, remainder };
+                if (!recentProblemKeys.includes(key)) {
+                    recentProblemKeys.push(key);
+                    if (recentProblemKeys.length > 100) recentProblemKeys.shift();
+                    break;
                 }
             }
 
-            const remainder = remMode === 'none' ? 0 : randInt(1, divisor - 1);
-            const dividend = divisor * quotient + remainder;
-
-            return {
-                divisor,
-                dividend,
-                quotient,
-                remainder
-            };
+            return problem;
         }
 
         /* ==========================================================================
@@ -1742,17 +1914,30 @@
             await sleep(300);
 
             if (isTimeUp) {
-                nextBtn.textContent = '🏠 トップ画面へ もどる';
+                nextBtn.textContent = '🏠 はじめにもどる';
                 nextBtn.onclick = returnToTitle;
+                nextBtn.classList.remove('hidden');
+            } else if (soloState.stage === 5) {
+                nextBtn.textContent = '🎀 「合格証」を うけとる！ ▶';
+                nextBtn.onclick = () => showCertificateModal('normal');
+                nextBtn.classList.remove('hidden');
+            } else if (soloState.stage === 10) {
+                nextBtn.textContent = '👑 「超合格証」を うけとる！ ▶';
+                nextBtn.onclick = () => showCertificateModal('super');
+                nextBtn.classList.remove('hidden');
             } else {
                 nextBtn.textContent = `つぎの「ステージ ${soloState.stage + 1}」へ！ ▶`;
                 nextBtn.onclick = proceedAfterStageClear;
+                nextBtn.classList.remove('hidden');
             }
-            nextBtn.classList.remove('hidden');
         }
 
         function showSoloTimeUpResult() {
             showStageClearAnimation(true);
+        }
+
+        function getStageTimeLimit(stageNum) {
+            return stageNum >= 6 ? 90 : 180;
         }
 
         function proceedAfterStageClear() {
@@ -1760,9 +1945,249 @@
             document.getElementById('modal-stage-clear').classList.add('hidden');
             soloState.stage++;
             soloState.qInStage = 1;
+            soloState.timeLeft = getStageTimeLimit(soloState.stage);
             updateSoloHud();
             loadNextSoloProblem();
             startSoloTimer();
+        }
+
+        /* ==========================================================================
+           8-B. 合格証（ステージ5）・超合格証（ステージ10）表示＆画像保存
+           ========================================================================== */
+        let currentCertType = 'normal'; // 'normal' | 'super'
+
+        function getCourseDescriptionText() {
+            const dMap = { '1': '1けた', '2': '2けた', '3': '3けた', 'mix': 'ミックス' };
+            const qMap = { '1': '商1けた', '2': '商2けた', '3': '商3けた', 'mix': '商ミックス' };
+            const rMap = { 'none': 'あまりなし', 'with': 'あまりあり', 'mix': 'あまりミックス' };
+            return `【${dMap[gameSettings.divisor]} ÷ ${qMap[gameSettings.quotient]}（${rMap[gameSettings.remainder]}）】`;
+        }
+
+        function showCertificateModal(type) {
+            playSound('fanfare');
+            currentCertType = type;
+            document.getElementById('modal-stage-clear').classList.add('hidden');
+            document.getElementById('cert-toast').classList.add('hidden');
+
+            const card = document.getElementById('cert-card');
+            const ribbon = document.getElementById('cert-ribbon');
+            const title = document.getElementById('cert-main-title');
+            const courseLabel = document.getElementById('cert-course-label');
+            const stageLabel = document.getElementById('cert-stage-label');
+            const scoreText = document.getElementById('cert-score-text');
+            const dateText = document.getElementById('cert-date-text');
+            const stamp = document.getElementById('cert-stamp');
+            const btnSuper = document.getElementById('btn-challenge-super');
+
+            const now = new Date();
+            dateText.textContent = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日`;
+            courseLabel.textContent = getCourseDescriptionText();
+            scoreText.textContent = soloState.score;
+
+            if (type === 'normal') {
+                // 薄いピンク基調のかわいい「合格証」
+                card.className = 'w-full max-w-2xl rounded-3xl p-7 relative shadow-2xl border-8 transition-all bg-gradient-to-br from-pink-50 via-rose-50 to-pink-100 border-pink-300';
+                document.getElementById('cert-corner-tl').textContent = '🌸';
+                document.getElementById('cert-corner-tr').textContent = '🎀';
+                document.getElementById('cert-corner-bl').textContent = '✨';
+                document.getElementById('cert-corner-br').textContent = '🌸';
+
+                ribbon.className = 'inline-flex items-center gap-2 bg-pink-500 text-white text-xs font-black px-4 py-1 rounded-full shadow-sm mb-2';
+                ribbon.innerHTML = '<span>🎀 わり算の筆算マスター認定 🎀</span>';
+
+                title.textContent = '合格証';
+                title.className = 'text-4xl font-black tracking-[0.25em] text-pink-600 drop-shadow-sm mb-4';
+
+                courseLabel.className = 'text-pink-600 font-black';
+                stageLabel.textContent = 'ステージ5';
+                stageLabel.className = 'font-black text-lg text-pink-700';
+                scoreText.className = 'text-2xl text-pink-600';
+
+                stamp.className = 'w-14 h-14 rounded-full border-4 border-rose-500 text-rose-600 font-black text-xs flex flex-col items-center justify-center leading-tight transform -rotate-12 bg-white shadow-sm';
+                stamp.innerHTML = '<span>たいへん</span><span>よくでき</span><span>ました💮</span>';
+
+                btnSuper.classList.remove('hidden');
+            } else {
+                // 金色を基調としたかっこいい「超合格証」
+                card.className = 'w-full max-w-2xl rounded-3xl p-7 relative shadow-2xl border-8 transition-all super-cert-bg border-amber-500';
+                document.getElementById('cert-corner-tl').textContent = '👑';
+                document.getElementById('cert-corner-tr').textContent = '⚡';
+                document.getElementById('cert-corner-bl').textContent = '🔥';
+                document.getElementById('cert-corner-br').textContent = '👑';
+
+                ribbon.className = 'inline-flex items-center gap-2 bg-slate-900 text-amber-300 text-xs font-black px-5 py-1 rounded-full shadow-md mb-2 border border-amber-400';
+                ribbon.innerHTML = '<span>👑 伝説のわり算筆算グランドマスター 👑</span>';
+
+                title.textContent = '超合格証';
+                title.className = 'text-4xl font-black tracking-[0.18em] text-amber-900 drop-shadow-sm mb-4';
+
+                courseLabel.className = 'text-amber-900 font-black';
+                stageLabel.textContent = 'ステージ10（完全制覇）';
+                stageLabel.className = 'font-black text-lg text-red-700';
+                scoreText.className = 'text-2xl text-amber-800';
+
+                stamp.className = 'w-14 h-14 rounded-full border-4 border-amber-700 text-amber-900 font-black text-xs flex flex-col items-center justify-center leading-tight transform -rotate-12 bg-amber-100 shadow-md';
+                stamp.innerHTML = '<span>てんさい</span><span>ひっさん</span><span>おうじゃ👑</span>';
+
+                btnSuper.classList.add('hidden');
+            }
+
+            document.getElementById('modal-certificate').classList.remove('hidden');
+        }
+
+        function startSuperChallenge() {
+            playSound('click');
+            document.getElementById('modal-certificate').classList.add('hidden');
+            soloState.stage = 6;
+            soloState.qInStage = 1;
+            soloState.timeLeft = 90; // ステージ6からは制限時間90秒
+            updateSoloHud();
+            loadNextSoloProblem();
+            startSoloTimer();
+        }
+
+        /**
+         * 賞状カード部分だけを綺麗なPNG画像として生成・ダウンロード（カメラボタン機能）
+         */
+        function downloadCertificateImage() {
+            playSound('step');
+            const isSuper = currentCertType === 'super';
+            const rawName = document.getElementById('cert-name-input').value.trim();
+            const displayName = rawName || 'なまえなし';
+            const courseStr = getCourseDescriptionText();
+            const stageStr = isSuper ? 'ステージ10（完全制覇）' : 'ステージ5';
+            const dateStr = document.getElementById('cert-date-text').textContent;
+            const scoreStr = `${soloState.score} pt`;
+
+            const canvas = document.createElement('canvas');
+            canvas.width = 1000;
+            canvas.height = 660;
+            const ctx = canvas.getContext('2d');
+
+            // 背景グラデーション
+            const grad = ctx.createLinearGradient(0, 0, 1000, 660);
+            if (isSuper) {
+                grad.addColorStop(0, '#fef9c3');
+                grad.addColorStop(0.3, '#fde047');
+                grad.addColorStop(0.6, '#fef08a');
+                grad.addColorStop(1, '#f59e0b');
+            } else {
+                grad.addColorStop(0, '#fdf2f8');
+                grad.addColorStop(0.5, '#ffe4e6');
+                grad.addColorStop(1, '#fce7f3');
+            }
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.roundRect(12, 12, 976, 636, 36);
+            ctx.fill();
+
+            // 外枠ボーダー
+            ctx.lineWidth = 14;
+            ctx.strokeStyle = isSuper ? '#d97706' : '#f472b6';
+            ctx.stroke();
+
+            // 内側飾り線
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = isSuper ? '#92400e' : '#fbcfe8';
+            ctx.beginPath();
+            ctx.roundRect(34, 34, 932, 592, 24);
+            ctx.stroke();
+
+            // リボンバッジ
+            ctx.fillStyle = isSuper ? '#0f172a' : '#ec4899';
+            ctx.beginPath();
+            ctx.roundRect(270, 58, 460, 40, 20);
+            ctx.fill();
+
+            ctx.fillStyle = isSuper ? '#fcd34d' : '#ffffff';
+            ctx.font = 'bold 20px "M PLUS Rounded 1c", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(isSuper ? '👑 伝説のわり算筆算グランドマスター 👑' : '🎀 わり算の筆算マスター認定 🎀', 500, 85);
+
+            // タイトル
+            ctx.fillStyle = isSuper ? '#78350f' : '#db2777';
+            ctx.font = '900 56px "M PLUS Rounded 1c", sans-serif';
+            ctx.fillText(isSuper ? '超合格証' : '合格証', 500, 165);
+
+            // 名前＋さん
+            ctx.fillStyle = '#1e293b';
+            ctx.font = '900 42px "M PLUS Rounded 1c", sans-serif';
+            ctx.fillText(`${displayName}  さん`, 500, 245);
+
+            ctx.strokeStyle = isSuper ? '#b45309' : '#f472b6';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(230, 262);
+            ctx.lineTo(770, 262);
+            ctx.stroke();
+
+            // 本文
+            ctx.fillStyle = '#334155';
+            ctx.font = 'bold 25px "M PLUS Rounded 1c", sans-serif';
+            ctx.fillText('あなたは「商を立てましょう」の', 500, 315);
+
+            ctx.fillStyle = isSuper ? '#92400e' : '#db2777';
+            ctx.font = '900 28px "M PLUS Rounded 1c", sans-serif';
+            ctx.fillText(`${courseStr} コースで`, 500, 358);
+
+            ctx.fillStyle = '#334155';
+            ctx.font = 'bold 25px "M PLUS Rounded 1c", sans-serif';
+            ctx.fillText(`みごと ${stageStr} までクリアしました！`, 500, 402);
+            ctx.fillText('そのすばらしい計算力をたたえ、ここに合格を証します。', 500, 444);
+
+            // 下部スコアボックス
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+            ctx.beginPath();
+            ctx.roundRect(90, 480, 820, 115, 22);
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = isSuper ? '#f59e0b' : '#f9a8d4';
+            ctx.stroke();
+
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#64748b';
+            ctx.font = 'bold 20px "M PLUS Rounded 1c", sans-serif';
+            ctx.fillText(dateStr, 125, 522);
+
+            ctx.fillStyle = '#1e293b';
+            ctx.font = '900 32px "M PLUS Rounded 1c", sans-serif';
+            ctx.fillText(`きろく： ${scoreStr}`, 125, 568);
+
+            // 認定ハンコ
+            ctx.save();
+            ctx.translate(825, 538);
+            ctx.rotate(-0.2);
+            ctx.fillStyle = isSuper ? '#fef3c7' : '#ffffff';
+            ctx.beginPath();
+            ctx.arc(0, 0, 44, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.lineWidth = 5;
+            ctx.strokeStyle = isSuper ? '#b45309' : '#e11d48';
+            ctx.stroke();
+
+            ctx.fillStyle = isSuper ? '#78350f' : '#e11d48';
+            ctx.font = '900 15px "M PLUS Rounded 1c", sans-serif';
+            ctx.textAlign = 'center';
+            if (isSuper) {
+                ctx.fillText('てんさい', 0, -10);
+                ctx.fillText('ひっさん', 0, 8);
+                ctx.fillText('おうじゃ👑', 0, 26);
+            } else {
+                ctx.fillText('たいへん', 0, -10);
+                ctx.fillText('よくでき', 0, 8);
+                ctx.fillText('ました💮', 0, 26);
+            }
+            ctx.restore();
+
+            // PNGとしてダウンロード
+            const link = document.createElement('a');
+            link.download = isSuper ? 'chou_goukakusho.png' : 'goukakusho.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+
+            const toast = document.getElementById('cert-toast');
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 2500);
         }
 
         /* ==========================================================================
@@ -2436,6 +2861,7 @@
             document.getElementById('modal-confirm').classList.add('hidden');
             document.getElementById('modal-stage-clear').classList.add('hidden');
             document.getElementById('modal-battle-result').classList.add('hidden');
+            document.getElementById('modal-certificate').classList.add('hidden');
             document.getElementById('solo-hud').classList.add('hidden');
             document.getElementById('battle-hud').classList.add('hidden');
 
@@ -2450,3 +2876,4 @@
     </script>
 </body>
 </html>
+
