@@ -1,0 +1,2125 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>商を立てましょう</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: 子どもにも読みやすい丸ゴシック -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
+    
+    <style>
+        /* 全体のフォントと操作制限（長押し・ダブルタップ・選択無効） */
+        * {
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            touch-action: manipulation;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #1e293b;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 16:9 固定ステージコンテナ (基準: 1280x720) */
+        #game-stage {
+            width: 1280px;
+            height: 720px;
+            background: linear-gradient(135deg, #fefce8 0%, #fffbeb 50%, #f0fdf4 100%);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+            border-radius: 16px;
+            transform-origin: center center;
+        }
+
+        /* 方眼ノート風の背景パターン */
+        .notebook-bg {
+            background-image: 
+                linear-gradient(to right, rgba(59, 130, 246, 0.08) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(59, 130, 246, 0.08) 1px, transparent 1px);
+            background-size: 32px 32px;
+        }
+
+        /* 面取り正方形（決定ボタン用） */
+        .chamfered-btn {
+            clip-path: polygon(
+                18% 0%, 82% 0%, 
+                100% 18%, 100% 82%, 
+                82% 100%, 18% 100%, 
+                0% 82%, 0% 18%
+            );
+            transition: transform 0.08s ease, filter 0.15s ease;
+        }
+        .chamfered-btn:active {
+            transform: scale(0.92);
+        }
+
+        /* 数字ボタンの立体感 */
+        .num-btn {
+            box-shadow: 0 5px 0 #cbd5e1, 0 8px 15px rgba(0,0,0,0.1);
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+        }
+        .num-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #cbd5e1, 0 3px 6px rgba(0,0,0,0.1);
+        }
+
+        /* 筆算のグリッドセル */
+        .hissan-cell {
+            width: 56px;
+            height: 62px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 38px;
+            font-weight: 800;
+            position: relative;
+            border: 1px dashed rgba(148, 163, 184, 0.32);
+            border-radius: 4px;
+        }
+        /* ひき算の横線（1本の連続した線として描画） */
+        .hissan-sub-line {
+            position: relative;
+        }
+        .hissan-sub-line-bar {
+            position: absolute;
+            bottom: 0;
+            height: 4px;
+            background-color: #334155;
+            border-radius: 2px;
+            pointer-events: none;
+            z-index: 5;
+            transition: width 0.2s ease, left 0.2s ease;
+        }
+        .hissan-sub-line-bar-mini {
+            position: absolute;
+            bottom: 0;
+            height: 2.5px;
+            background-color: #334155;
+            border-radius: 2px;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        /* 入力待ちハイライト */
+        @keyframes pulseHighlight {
+            0%, 100% { background-color: rgba(250, 204, 21, 0.35); box-shadow: 0 0 0 3px #f59e0b; }
+            50% { background-color: rgba(254, 240, 138, 0.85); box-shadow: 0 0 0 5px #fbbf24; }
+        }
+        .active-quotient-cell {
+            animation: pulseHighlight 1.2s infinite ease-in-out;
+            color: #d97706;
+        }
+
+        /* ミス時の横揺れアニメーション */
+        @keyframes shakeError {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-6px); }
+            80% { transform: translateX(6px); }
+        }
+        .shake-anim {
+            animation: shakeError 0.45s ease-in-out;
+        }
+
+        /* 数字がポンッと出現するアニメーション */
+        @keyframes popIn {
+            0% { transform: scale(0.4); opacity: 0; }
+            80% { transform: scale(1.08); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .pop-anim {
+            animation: popIn 0.22s ease-out forwards;
+        }
+
+        /* おろす数字の自然なフェード出現（上下移動・青色なし） */
+        @keyframes fadeSimple {
+            0% { opacity: 0; }
+            100% { opacity: 1; }
+        }
+        .simple-appear {
+            animation: fadeSimple 0.2s ease-out forwards;
+        }
+        /* 大きな赤○の描画アニメーション（下からスタートして一周） */
+        @keyframes drawCircle {
+            0% { stroke-dashoffset: 850; opacity: 0.3; }
+            100% { stroke-dashoffset: 0; opacity: 0.92; }
+        }
+        .red-maru-path {
+            stroke-dasharray: 850;
+            stroke-dashoffset: 0;
+            animation: drawCircle 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            transform: rotate(90deg);
+            transform-origin: 170px 170px;
+        }
+
+        /* 点「・」の出現アニメーション */
+        @keyframes dotAppear {
+            0% { transform: scale(0); opacity: 0; }
+            100% { transform: scale(1.2); opacity: 1; }
+        }
+        .dot-anim {
+            animation: dotAppear 0.2s ease-out forwards;
+            color: #ef4444;
+        }
+
+        ::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 16:9 メインゲームステージ -->
+    <div id="game-stage" class="notebook-bg flex flex-col justify-between">
+        
+        <!-- ==================== ヘッダーバー（常時表示） ==================== -->
+        <header id="app-header" class="w-full h-14 px-5 flex items-center justify-between z-30 pointer-events-none">
+            <!-- 左上: ゲーム中のみ小さく表示されるタイトル＆アイコン -->
+            <div id="header-mini-brand" class="hidden items-center gap-2.5 bg-white/95 backdrop-blur-sm px-3.5 py-1.5 rounded-full shadow-sm border border-amber-200 pointer-events-auto">
+                <div id="header-icon-slot" class="w-7 h-7 flex-shrink-0"></div>
+                <span class="font-black text-slate-700 text-base tracking-wide">商を立てましょう</span>
+            </div>
+            <div id="header-spacer" class="flex-1"></div>
+
+            <!-- 右上: モード情報・ミュート・トップへ戻る -->
+            <div class="flex items-center gap-2.5 pointer-events-auto">
+                <!-- 1人モード用ステータス表示（タイマー＆スコア） -->
+                <div id="solo-hud" class="hidden items-center gap-3 mr-2">
+                    <div class="bg-indigo-600 text-white px-3.5 py-1 rounded-full font-extrabold text-sm shadow flex items-center gap-1.5">
+                        <span>ステージ</span>
+                        <span id="hud-stage" class="text-yellow-300 text-lg">1</span>
+                        <span class="text-xs opacity-90">(<span id="hud-q-num">1</span>/3問)</span>
+                    </div>
+                    <div id="hud-timer-box" class="bg-white border-2 border-rose-400 text-rose-600 px-4 py-1 rounded-full font-black text-base shadow flex items-center gap-1.5">
+                        <span>⏱ のこり</span>
+                        <span id="hud-timer" class="text-xl tabular-nums">180</span>
+                        <span class="text-xs">びょう</span>
+                    </div>
+                    <div class="bg-amber-400 text-slate-900 px-4 py-1 rounded-full font-black text-base shadow flex items-center gap-1.5">
+                        <span>🏆</span>
+                        <span id="hud-score" class="text-xl tabular-nums">0</span>
+                        <span class="text-xs">pt</span>
+                    </div>
+                </div>
+
+                <!-- 対戦モード用ステータス表示（5回勝負の星） -->
+                <div id="battle-hud" class="hidden items-center gap-3 mr-2 bg-white/95 border-2 border-sky-400 px-4 py-1 rounded-full shadow">
+                    <span class="text-xs font-extrabold text-sky-700 bg-sky-100 px-2.5 py-0.5 rounded-full">合言葉: <span id="hud-room-id">----</span></span>
+                    <span class="font-black text-slate-700 text-sm">第 <span id="hud-round" class="text-sky-600 text-lg">1</span> / 5 問</span>
+                    <div class="flex items-center gap-1 text-sm font-black">
+                        <span class="text-blue-600">あなた:</span>
+                        <span id="hud-my-stars" class="text-amber-500 text-base tracking-widest">☆☆☆☆☆</span>
+                    </div>
+                </div>
+
+                <!-- ミュートボタン -->
+                <button id="btn-mute" onclick="toggleMute()" class="bg-white hover:bg-slate-50 active:scale-95 text-slate-700 border-2 border-slate-300 px-3.5 py-1.5 rounded-full font-bold text-sm shadow-sm flex items-center gap-1.5 transition">
+                    <span id="mute-icon" class="text-lg">🔊</span>
+                    <span id="mute-label">音あり</span>
+                </button>
+
+                <!-- トップへ戻るボタン（ゲーム中表示） -->
+                <button id="btn-home" onclick="confirmReturnHome()" class="hidden bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-600 border-2 border-rose-300 px-3.5 py-1.5 rounded-full font-bold text-sm shadow-sm flex items-center gap-1 transition">
+                    <span>🏠 やめる</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- ==================== 1. トップ画面（タイトル＆設定選択） ==================== -->
+        <main id="screen-title" class="flex-1 flex flex-col items-center justify-center px-10 pb-6 z-20">
+            <!-- タイトルロゴ＆可愛い「÷」キャラクター -->
+            <div class="flex items-center gap-5 mb-5">
+                <div id="title-hero-icon" class="w-24 h-24 drop-shadow-md transform -rotate-6 hover:rotate-0 transition-transform duration-300"></div>
+                <div>
+                    <div class="inline-block bg-amber-400 text-amber-950 text-xs font-black px-3 py-0.5 rounded-full mb-1 shadow-sm">
+                        小学4年生 算数・わり算の筆算マスター
+                    </div>
+                    <h1 class="text-5xl font-black text-slate-800 tracking-wider drop-shadow-sm" style="text-shadow: 2px 2px 0px #ffffff, 4px 4px 0px rgba(251,191,36,0.4);">
+                        商を立てましょう
+                    </h1>
+                </div>
+            </div>
+
+            <!-- 設定カードエリア -->
+            <div class="w-full max-w-5xl bg-white/95 backdrop-blur rounded-3xl shadow-xl border-4 border-amber-300 p-6 grid grid-cols-12 gap-6">
+                
+                <!-- 左側：問題設定（7カラム） -->
+                <div class="col-span-7 flex flex-col justify-between border-r-2 border-dashed border-slate-200 pr-6">
+                    <div class="flex items-center justify-between mb-2">
+                        <h2 class="text-lg font-black text-slate-700 flex items-center gap-2">
+                            <span class="bg-emerald-500 text-white w-7 h-7 rounded-full inline-flex items-center justify-center text-sm">1</span>
+                            もんだいの しゅるいを えらぼう
+                        </h2>
+                        <button onclick="selectAllMix()" class="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white text-xs font-black px-3.5 py-1.5 rounded-full shadow active:scale-95 transition">
+                            ✨ おまかせ全ミックス
+                        </button>
+                    </div>
+
+                    <!-- わる数 -->
+                    <div class="mb-3">
+                        <div class="text-xs font-extrabold text-slate-500 mb-1">わる数（左側の数）</div>
+                        <div class="grid grid-cols-4 gap-2" id="opt-divisor">
+                            <button type="button" data-val="1" onclick="setOption('divisor', '1')" class="opt-btn py-2 rounded-xl font-black text-sm border-2 transition">1けた</button>
+                            <button type="button" data-val="2" onclick="setOption('divisor', '2')" class="opt-btn py-2 rounded-xl font-black text-sm border-2 transition">2けた</button>
+                            <button type="button" data-val="3" onclick="setOption('divisor', '3')" class="opt-btn py-2 rounded-xl font-black text-sm border-2 transition">3けた</button>
+                            <button type="button" data-val="mix" onclick="setOption('divisor', 'mix')" class="opt-btn py-2 rounded-xl font-black text-sm border-2 transition">ミックス</button>
+                        </div>
+                    </div>
+
+                    <!-- 商のけた数 -->
+                    <div class="mb-3">
+                        <div class="text-xs font-extrabold text-slate-500 mb-1">商のけた数（上の答えのけた数）</div>
+                        <div class="grid grid-cols-4 gap-2" id="opt-quotient">
+                            <button type="button" data-val="1" onclick="setOption('quotient', '1')" class="opt-btn py-2 rounded-xl font-black text-sm border-2 transition">商 1けた</button>
+                            <button type="button" data-val="2" onclick="setOption('quotient', '2')" class="opt-btn py-2 rounded-xl font-black text-sm border-2 transition">商 2けた</button>
+                            <button type="button" data-val="3" onclick="setOption('quotient', '3')" class="opt-btn py-2 rounded-xl font-black text-sm border-2 transition">商 3けた</button>
+                            <button type="button" data-val="mix" onclick="setOption('quotient', 'mix')" class="opt-btn py-2 rounded-xl font-black text-sm border-2 transition">ミックス</button>
+                        </div>
+                    </div>
+
+                    <!-- あまり -->
+                    <div>
+                        <div class="text-xs font-extrabold text-slate-500 mb-1">あまりの 有無</div>
+                        <div class="grid grid-cols-3 gap-2" id="opt-remainder">
+                            <button type="button" data-val="none" onclick="setOption('remainder', 'none')" class="opt-btn py-2 rounded-xl font-black text-sm border-2 transition">あまりなし</button>
+                            <button type="button" data-val="with" onclick="setOption('remainder', 'with')" class="opt-btn py-2 rounded-xl font-black text-sm border-2 transition">あまりあり</button>
+                            <button type="button" data-val="mix" onclick="setOption('remainder', 'mix')" class="opt-btn py-2 rounded-xl font-black text-sm border-2 transition">ミックス</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右側：モード選択＆スタート（5カラム） -->
+                <div class="col-span-5 flex flex-col justify-between">
+                    <h2 class="text-lg font-black text-slate-700 flex items-center gap-2 mb-2">
+                        <span class="bg-sky-500 text-white w-7 h-7 rounded-full inline-flex items-center justify-center text-sm">2</span>
+                        あそびかたを えらぼう
+                    </h2>
+
+                    <!-- 1人モードカード -->
+                    <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 mb-3">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="font-black text-amber-900 text-lg">🌟 1人モード</span>
+                            <span class="text-xs font-bold bg-amber-200 text-amber-900 px-2.5 py-0.5 rounded-full">180秒チャレンジ</span>
+                        </div>
+                        <p class="text-xs text-slate-600 font-bold mb-3 leading-relaxed">
+                            1問10pt！3問クリアごとにボーナス100pt＆のこり秒数も得点になるよ！
+                        </p>
+                        <button onclick="startSoloGame()" class="w-full py-3 bg-gradient-to-b from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-white font-black text-lg rounded-xl shadow-md active:translate-y-0.5 transition">
+                            1人で スタート！
+                        </button>
+                    </div>
+
+                    <!-- 対戦モードカード -->
+                    <div class="bg-sky-50 border-2 border-sky-300 rounded-2xl p-4">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="font-black text-sky-900 text-lg">⚡ 通信対戦モード</span>
+                            <span class="text-xs font-bold bg-sky-200 text-sky-900 px-2.5 py-0.5 rounded-full">5回勝負・早解き</span>
+                        </div>
+                        <p class="text-xs text-slate-600 font-bold mb-3 leading-relaxed">
+                            4けたの「合言葉」で別のPCと通信対戦！相手の画面もリアルタイムに映るよ！
+                        </p>
+                        <button onclick="openBattleLobby()" class="w-full py-3 bg-gradient-to-b from-sky-400 to-blue-600 hover:from-sky-500 hover:to-blue-700 text-white font-black text-lg rounded-xl shadow-md active:translate-y-0.5 transition">
+                            ２人で 対戦する！
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- ==================== 2. 対戦ロビー画面（4桁の合言葉マッチング） ==================== -->
+        <main id="screen-lobby" class="hidden flex-1 flex-col items-center justify-center px-10 pb-6 z-20">
+            <div class="w-full max-w-3xl bg-white/95 rounded-3xl shadow-2xl border-4 border-sky-400 p-8 text-center">
+                <div class="flex items-center justify-center gap-2 mb-1">
+                    <h2 class="text-3xl font-black text-slate-800">⚡ 4けたの合言葉で 通信対戦</h2>
+                </div>
+                <p class="text-sm font-bold text-slate-500 mb-6">
+                    2台のパソコンで同じ「4けたの数字」を入れると対戦がはじまります（5問勝負）
+                </p>
+
+                <div id="lobby-choice-area" class="grid grid-cols-2 gap-6 mb-6">
+                    <!-- 部屋をつくる -->
+                    <div class="bg-sky-50 border-2 border-sky-300 rounded-2xl p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="text-lg font-black text-sky-800 mb-1">🏠 へやを つくる</div>
+                            <p class="text-xs font-bold text-slate-600 mb-4">
+                                あなたが選んだ問題設定で<br>新しい合言葉を発行します
+                            </p>
+                        </div>
+                        <button onclick="createBattleRoom()" class="w-full py-3 bg-sky-500 hover:bg-sky-600 text-white font-black rounded-xl shadow active:scale-95 transition">
+                            合言葉を つくる
+                        </button>
+                    </div>
+
+                    <!-- 部屋に入る -->
+                    <div class="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="text-lg font-black text-emerald-800 mb-1">🚪 へやに はいる</div>
+                            <p class="text-xs font-bold text-slate-600 mb-2">
+                                相手が作った4けたの合言葉を入力してね
+                            </p>
+                            <input id="join-room-input" type="text" inputmode="numeric" maxlength="4" placeholder="例: 1234"
+                                class="w-full text-center text-2xl font-black tracking-widest py-2 mb-3 rounded-xl border-2 border-emerald-400 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <button onclick="joinBattleRoom()" class="w-full py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-black rounded-xl shadow active:scale-95 transition">
+                            この合言葉で 参加！
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 待機中ステータス表示 -->
+                <div id="lobby-waiting-area" class="hidden bg-amber-50 border-2 border-amber-400 rounded-2xl p-6 mb-6">
+                    <div class="text-sm font-extrabold text-amber-800 mb-1">相手にこの合言葉を教えてね！</div>
+                    <div id="created-room-code" class="text-5xl font-black text-slate-800 tracking-[0.25em] my-2 bg-white inline-block px-8 py-3 rounded-2xl border-2 border-amber-300 shadow-inner">
+                        ----
+                    </div>
+                    <div class="flex items-center justify-center gap-2 text-sky-700 font-black mt-3">
+                        <span class="animate-spin inline-block">⏳</span>
+                        <span id="lobby-status-text">対戦相手が入ってくるのを待っています...</span>
+                    </div>
+                </div>
+
+                <!-- お知らせメッセージ -->
+                <div id="lobby-message" class="hidden text-sm font-black text-amber-800 bg-amber-50 border border-amber-300 rounded-xl py-2 px-4 mb-4"></div>
+
+                <!-- CPU練習対戦＆戻るボタン -->
+                <div class="flex items-center justify-center gap-4 pt-2 border-t border-slate-200">
+                    <button onclick="startCpuPracticeBattle()" class="px-5 py-2.5 bg-purple-100 hover:bg-purple-200 text-purple-800 font-black text-sm rounded-xl border border-purple-300 transition">
+                        🤖 1人で練習対戦（CPUと対戦テスト）
+                    </button>
+                    <button onclick="returnToTitle()" class="px-5 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-black text-sm rounded-xl transition">
+                        ← トップへもどる
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- ==================== 3. ゲームプレイ画面（1人＆対戦共通） ==================== -->
+        <main id="screen-game" class="hidden flex-1 flex-col justify-between px-6 pb-4 pt-1 z-20 relative">
+            
+            <!-- 中央プレイエリア -->
+            <div class="flex-1 flex items-center justify-center gap-5 relative">
+                
+                <!-- 左端：大きく見やすい「筆算のすすめかた」ガイド -->
+                <aside class="w-60 bg-white/95 backdrop-blur-sm rounded-3xl border-3 border-emerald-400 p-4 shadow-lg self-start mt-3">
+                    <div class="text-base font-black text-emerald-800 border-b-2 border-emerald-200 pb-1.5 mb-2.5 flex items-center gap-1.5">
+                        <span>✏️ 筆算のすすめかた</span>
+                    </div>
+                    <ul class="space-y-2 text-sm font-black">
+                        <li id="guide-step-1" class="px-3 py-2 rounded-xl bg-amber-100 text-amber-900 border-2 border-amber-400 flex items-center justify-between">
+                            <span>① たてる</span>
+                            <span class="text-xs font-extrabold">商を入れる</span>
+                        </li>
+                        <li id="guide-step-2" class="px-3 py-2 rounded-xl bg-slate-50 text-slate-400 flex items-center justify-between">
+                            <span>② かける</span>
+                            <span class="text-xs font-extrabold">わる数×商</span>
+                        </li>
+                        <li id="guide-step-3" class="px-3 py-2 rounded-xl bg-slate-50 text-slate-400 flex items-center justify-between">
+                            <span>③ ひく</span>
+                            <span class="text-xs font-extrabold">ひき算する</span>
+                        </li>
+                        <li id="guide-step-4" class="px-3 py-2 rounded-xl bg-slate-50 text-slate-400 flex items-center justify-between">
+                            <span>④ おろす</span>
+                            <span class="text-xs font-extrabold">次の位へ</span>
+                        </li>
+                    </ul>
+                    <div id="guide-hint-box" class="mt-3 bg-sky-50 border-2 border-sky-200 rounded-2xl p-2.5 text-xs font-extrabold text-sky-900 leading-relaxed">
+                        光っているマスに立てる「商」をえらんでね！
+                    </div>
+                </aside>
+
+                <!-- 中央：自分のメイン筆算ボード -->
+                <div id="my-board-wrapper" class="flex-1 max-w-2xl h-full bg-white rounded-3xl shadow-xl border-4 border-slate-300 flex flex-col items-center justify-center relative p-4">
+                    
+                    <!-- 問題番号バッジ -->
+                    <div class="absolute top-3 left-4 flex items-center gap-2">
+                        <span id="problem-badge" class="bg-slate-800 text-white text-xs font-black px-3 py-1 rounded-full">
+                            第 1 問
+                        </span>
+                        <span id="problem-text-hint" class="text-sm font-extrabold text-slate-500">
+                            <!-- 例: 70 ÷ 7 -->
+                        </span>
+                    </div>
+
+                    <!-- 仮商ミス時の吹き出しメッセージ -->
+                    <div id="error-bubble" class="hidden absolute top-3 right-4 bg-rose-500 text-white font-black text-sm px-4 py-1.5 rounded-2xl shadow-lg animate-bounce z-20">
+                        ⚠️ 大きすぎて ひけないよ！
+                    </div>
+
+                    <!-- 筆算グリッド描画コンテナ -->
+                    <div id="my-hissan-container" class="flex items-center justify-center my-auto">
+                        <!-- JSで動的に筆算グリッドを生成 -->
+                    </div>
+
+                    <!-- 正解時の大きな赤○オーバーレイ -->
+                    <div id="my-red-maru" class="hidden absolute inset-0 flex items-center justify-center pointer-events-none z-30">
+                        <svg width="340" height="340" viewBox="0 0 340 340" class="overflow-visible">
+                            <circle cx="170" cy="170" r="135" fill="none" stroke="#ef4444" stroke-width="22" stroke-linecap="round" class="red-maru-path" />
+                        </svg>
+                        <div class="absolute bottom-6 bg-red-600 text-white font-black text-2xl px-6 py-1.5 rounded-full shadow-lg pop-anim">
+                            だいせいかい！
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右側：対戦モード時のみ表示される「相手のリアルタイム画面モニター」 -->
+                <aside id="opponent-monitor" class="hidden w-80 h-full bg-slate-800 rounded-3xl shadow-xl border-4 border-sky-400 p-3.5 flex flex-col justify-between text-white relative">
+                    <div class="flex items-center justify-between border-b border-slate-600 pb-2">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span class="font-black text-sm text-sky-300">あいての画面</span>
+                        </div>
+                        <span id="opp-stars" class="text-amber-400 text-sm font-black tracking-widest">☆☆☆☆☆</span>
+                    </div>
+
+                    <!-- 相手の筆算ミニ表示エリア -->
+                    <div class="flex-1 bg-white rounded-2xl my-2 flex items-center justify-center relative overflow-hidden p-2 text-slate-800">
+                        <div id="opp-hissan-container" class="flex items-center justify-center">
+                            <span class="text-xs font-bold text-slate-400">相手の進行を同期中...</span>
+                        </div>
+                        <!-- 相手の赤○ -->
+                        <div id="opp-red-maru" class="hidden absolute inset-0 flex items-center justify-center pointer-events-none bg-white/40">
+                            <svg width="160" height="160" viewBox="0 0 340 340">
+                                <circle cx="170" cy="170" r="135" fill="none" stroke="#ef4444" stroke-width="26" stroke-linecap="round" class="red-maru-path" />
+                            </svg>
+                        </div>
+                    </div>
+
+                    <div id="opp-status-bar" class="text-center text-xs font-extrabold bg-slate-700 rounded-xl py-1.5 px-2 text-slate-200">
+                        商を考えています...
+                    </div>
+                </aside>
+            </div>
+
+            <!-- 下部：一列に並んだ数字ボタン(0〜9)・消す・面取り正方形の決定ボタン -->
+            <div class="w-full pt-3 flex items-center justify-center">
+                <div class="bg-white/95 backdrop-blur border-2 border-slate-300 rounded-2xl px-4 py-2.5 shadow-lg flex items-center gap-2">
+                    <button onclick="inputDigit(0)" class="num-btn w-14 h-14 bg-white hover:bg-amber-50 text-slate-800 font-black text-2xl rounded-xl border-2 border-slate-300">0</button>
+                    <button onclick="inputDigit(1)" class="num-btn w-14 h-14 bg-white hover:bg-amber-50 text-slate-800 font-black text-2xl rounded-xl border-2 border-slate-300">1</button>
+                    <button onclick="inputDigit(2)" class="num-btn w-14 h-14 bg-white hover:bg-amber-50 text-slate-800 font-black text-2xl rounded-xl border-2 border-slate-300">2</button>
+                    <button onclick="inputDigit(3)" class="num-btn w-14 h-14 bg-white hover:bg-amber-50 text-slate-800 font-black text-2xl rounded-xl border-2 border-slate-300">3</button>
+                    <button onclick="inputDigit(4)" class="num-btn w-14 h-14 bg-white hover:bg-amber-50 text-slate-800 font-black text-2xl rounded-xl border-2 border-slate-300">4</button>
+                    <button onclick="inputDigit(5)" class="num-btn w-14 h-14 bg-white hover:bg-amber-50 text-slate-800 font-black text-2xl rounded-xl border-2 border-slate-300">5</button>
+                    <button onclick="inputDigit(6)" class="num-btn w-14 h-14 bg-white hover:bg-amber-50 text-slate-800 font-black text-2xl rounded-xl border-2 border-slate-300">6</button>
+                    <button onclick="inputDigit(7)" class="num-btn w-14 h-14 bg-white hover:bg-amber-50 text-slate-800 font-black text-2xl rounded-xl border-2 border-slate-300">7</button>
+                    <button onclick="inputDigit(8)" class="num-btn w-14 h-14 bg-white hover:bg-amber-50 text-slate-800 font-black text-2xl rounded-xl border-2 border-slate-300">8</button>
+                    <button onclick="inputDigit(9)" class="num-btn w-14 h-14 bg-white hover:bg-amber-50 text-slate-800 font-black text-2xl rounded-xl border-2 border-slate-300">9</button>
+
+                    <div class="w-2"></div>
+
+                    <!-- 消すボタン -->
+                    <button onclick="clearDigit()" class="num-btn px-4 h-14 bg-slate-200 hover:bg-slate-300 text-slate-700 font-black text-base rounded-xl border-2 border-slate-400 flex flex-col items-center justify-center leading-tight">
+                        <span>消す</span>
+                        <span class="text-[10px] font-bold text-slate-500">BS</span>
+                    </button>
+
+                    <!-- 決定ボタン（面取り正方形） -->
+                    <button id="btn-submit" onclick="submitQuotient()" class="chamfered-btn w-16 h-16 bg-gradient-to-b from-emerald-400 to-emerald-600 hover:from-emerald-500 hover:to-emerald-700 text-white font-black text-lg shadow-lg flex flex-col items-center justify-center leading-tight ml-1 cursor-pointer">
+                        <span>決定</span>
+                        <span class="text-[10px] font-bold opacity-90">Enter</span>
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- ==================== 4. ステージクリア／スコア加算アニメーションモーダル（1人モード） ==================== -->
+        <div id="modal-stage-clear" class="hidden absolute inset-0 bg-slate-900/75 backdrop-blur-sm z-40 flex items-center justify-center p-6">
+            <div class="w-full max-w-xl bg-white rounded-3xl border-4 border-amber-400 p-7 text-center shadow-2xl">
+                <div id="sc-badge" class="inline-block bg-amber-400 text-amber-950 font-black text-sm px-4 py-1 rounded-full mb-2">
+                    🎉 ステージ 1 クリア！
+                </div>
+                <h2 id="sc-title" class="text-3xl font-black text-slate-800 mb-5">おめでとう！スコア加算</h2>
+
+                <!-- 2段階スコア内訳ボックス -->
+                <div class="bg-slate-50 rounded-2xl border-2 border-slate-200 p-5 space-y-3 mb-5 text-left">
+                    <!-- 第1段階: 正解ポイント＋ステージボーナス -->
+                    <div id="sc-step1-row" class="flex items-center justify-between py-2 px-3 rounded-xl bg-white border border-slate-200 transition-all duration-300">
+                        <div>
+                            <div class="font-black text-slate-700 text-base">① せいかい＆ステージボーナス</div>
+                            <div id="sc-step1-desc" class="text-xs font-bold text-slate-400">3問正解(30pt) ＋ クリアボーナス(100pt)</div>
+                        </div>
+                        <div class="text-2xl font-black text-emerald-600 tabular-nums">
+                            +<span id="sc-step1-val">0</span> pt
+                        </div>
+                    </div>
+
+                    <!-- 第2段階: 残り時間ボーナス（一呼吸おいてからアニメーション） -->
+                    <div id="sc-step2-row" class="flex items-center justify-between py-2 px-3 rounded-xl bg-white border border-slate-200 opacity-40 transition-all duration-300">
+                        <div>
+                            <div class="font-black text-rose-600 text-base">② のこり時間ボーナス！</div>
+                            <div class="text-xs font-bold text-slate-500">
+                                のこり <span id="sc-rem-sec" class="text-rose-600 font-black text-sm">0</span> びょう × 1pt
+                            </div>
+                        </div>
+                        <div class="text-2xl font-black text-rose-500 tabular-nums">
+                            +<span id="sc-step2-val">0</span> pt
+                        </div>
+                    </div>
+
+                    <!-- 合計スコア -->
+                    <div class="pt-3 border-t-2 border-dashed border-slate-300 flex items-center justify-between px-2">
+                        <span class="font-black text-slate-800 text-xl">ごうけい スコア</span>
+                        <div class="text-4xl font-black text-amber-500 tabular-nums drop-shadow-sm">
+                            <span id="sc-total-val">0</span> <span class="text-lg text-slate-700">pt</span>
+                        </div>
+                    </div>
+                </div>
+
+                <button id="sc-next-btn" onclick="proceedAfterStageClear()" class="hidden w-full py-3.5 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-white font-black text-xl rounded-2xl shadow-lg active:scale-95 transition">
+                    つぎの ステージへ すすむ！ ▶
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== 5. 対戦リザルトモーダル（5回勝負結果） ==================== -->
+        <div id="modal-battle-result" class="hidden absolute inset-0 bg-slate-900/80 backdrop-blur-sm z-40 flex items-center justify-center p-6">
+            <div class="w-full max-w-xl bg-white rounded-3xl border-4 border-sky-400 p-8 text-center shadow-2xl">
+                <div class="text-sm font-black text-sky-600 mb-1">⚡ 5回勝負 けっかはっぴょう！</div>
+                <h2 id="br-headline" class="text-4xl font-black text-slate-800 mb-6">🏆 あなたの かち！</h2>
+
+                <div class="grid grid-cols-2 gap-4 mb-6">
+                    <div class="bg-blue-50 border-2 border-blue-300 rounded-2xl p-4">
+                        <div class="text-sm font-black text-blue-800 mb-1">あなた</div>
+                        <div id="br-my-stars" class="text-2xl text-amber-500 font-black mb-1">★★★☆☆</div>
+                        <div class="text-3xl font-black text-slate-800"><span id="br-my-wins">0</span> 勝</div>
+                    </div>
+                    <div class="bg-slate-100 border-2 border-slate-300 rounded-2xl p-4">
+                        <div class="text-sm font-black text-slate-700 mb-1">あいて</div>
+                        <div id="br-opp-stars" class="text-2xl text-amber-500 font-black mb-1">★★☆☆☆</div>
+                        <div class="text-3xl font-black text-slate-800"><span id="br-opp-wins">0</span> 勝</div>
+                    </div>
+                </div>
+
+                <button onclick="returnToTitle()" class="w-full py-3.5 bg-sky-500 hover:bg-sky-600 text-white font-black text-xl rounded-2xl shadow-lg active:scale-95 transition">
+                    トップ画面へ もどる
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== 6. 確認ダイアログ（alert/confirm代替） ==================== -->
+        <div id="modal-confirm" class="hidden absolute inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-6">
+            <div class="w-full max-w-md bg-white rounded-3xl border-4 border-slate-300 p-6 text-center shadow-2xl">
+                <h3 class="text-xl font-black text-slate-800 mb-2">とちゅうで やめますか？</h3>
+                <p class="text-sm font-bold text-slate-500 mb-6">いまの プレイ記録は リセットされます。</p>
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="closeConfirmModal()" class="py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-black rounded-xl">つづける</button>
+                    <button onclick="returnToTitle()" class="py-2.5 bg-rose-500 hover:bg-rose-600 text-white font-black rounded-xl">やめてもどる</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ==================== 通信対戦バックエンド（Firebase Firestore + 同一ネットワーク/ブラウザ即応フォールバック） ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // 同一PC・別タブ／別ウィンドウでも即座に通信できるBroadcastChannelブリッジ
+        const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('shou_wo_tatemashou_p2p') : null;
+        const localRoomStore = new Map();
+        const localListeners = new Map();
+
+        if (bc) {
+            bc.onmessage = (ev) => {
+                const { type, roomId, payload } = ev.data || {};
+                if (type === 'SYNC_ROOM' && roomId && payload) {
+                    localRoomStore.set(roomId, payload);
+                    const cbs = localListeners.get(roomId);
+                    if (cbs) cbs.forEach(cb => cb({ exists: () => true, data: () => payload }));
+                } else if (type === 'QUERY_ROOM' && roomId) {
+                    if (localRoomStore.has(roomId)) {
+                        bc.postMessage({ type: 'SYNC_ROOM', roomId, payload: localRoomStore.get(roomId) });
+                    }
+                }
+            };
+        }
+
+        window.NetBridge = {
+            mode: 'local', // 'firebase' | 'local'
+            db: null,
+            userId: crypto.randomUUID(),
+            appId: typeof __app_id !== 'undefined' ? __app_id : 'shou-wo-tatemashou-app',
+
+            async setRoom(roomId, data) {
+                if (this.mode === 'firebase' && this.db) {
+                    const ref = doc(this.db, 'artifacts', this.appId, 'public', 'data', 'division_rooms', `room_${roomId}`);
+                    await setDoc(ref, data);
+                    return;
+                }
+                localRoomStore.set(roomId, data);
+                if (bc) bc.postMessage({ type: 'SYNC_ROOM', roomId, payload: data });
+                const cbs = localListeners.get(roomId);
+                if (cbs) cbs.forEach(cb => cb({ exists: () => true, data: () => data }));
+            },
+
+            async getRoom(roomId) {
+                if (this.mode === 'firebase' && this.db) {
+                    const ref = doc(this.db, 'artifacts', this.appId, 'public', 'data', 'division_rooms', `room_${roomId}`);
+                    return await getDoc(ref);
+                }
+                if (!localRoomStore.has(roomId) && bc) {
+                    bc.postMessage({ type: 'QUERY_ROOM', roomId });
+                    await new Promise(r => setTimeout(r, 250));
+                }
+                if (localRoomStore.has(roomId)) {
+                    const d = localRoomStore.get(roomId);
+                    return { exists: () => true, data: () => d };
+                }
+                return { exists: () => false, data: () => null };
+            },
+
+            async updateRoom(roomId, partial) {
+                if (this.mode === 'firebase' && this.db) {
+                    const ref = doc(this.db, 'artifacts', this.appId, 'public', 'data', 'division_rooms', `room_${roomId}`);
+                    await updateDoc(ref, partial);
+                    return;
+                }
+                const prev = localRoomStore.get(roomId) || {};
+                const next = { ...prev, ...partial };
+                localRoomStore.set(roomId, next);
+                if (bc) bc.postMessage({ type: 'SYNC_ROOM', roomId, payload: next });
+                const cbs = localListeners.get(roomId);
+                if (cbs) cbs.forEach(cb => cb({ exists: () => true, data: () => next }));
+            },
+
+            watchRoom(roomId, onNext, onErr) {
+                if (this.mode === 'firebase' && this.db) {
+                    const ref = doc(this.db, 'artifacts', this.appId, 'public', 'data', 'division_rooms', `room_${roomId}`);
+                    return onSnapshot(ref, onNext, onErr);
+                }
+                if (!localListeners.has(roomId)) localListeners.set(roomId, new Set());
+                localListeners.get(roomId).add(onNext);
+                if (localRoomStore.has(roomId)) {
+                    onNext({ exists: () => true, data: () => localRoomStore.get(roomId) });
+                }
+                return () => {
+                    const set = localListeners.get(roomId);
+                    if (set) set.delete(onNext);
+                };
+            }
+        };
+
+        // 認証待機のタイムアウトを設け、環境に応じて即時切り替え
+        async function bootNetwork() {
+            try {
+                if (typeof __firebase_config === 'undefined' || !__firebase_config) return;
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                const auth = getAuth(app);
+                const db = getFirestore(app);
+
+                const authPromise = (typeof __initial_auth_token !== 'undefined' && __initial_auth_token)
+                    ? signInWithCustomToken(auth, __initial_auth_token)
+                    : signInAnonymously(auth);
+
+                await Promise.race([
+                    authPromise,
+                    new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3500))
+                ]);
+
+                window.NetBridge.db = db;
+                window.NetBridge.userId = auth.currentUser?.uid || window.NetBridge.userId;
+                window.NetBridge.mode = 'firebase';
+            } catch (e) {
+                // ネットワーク制限環境でもエラーを出さずローカルP2P通信で即時動作させる
+                window.NetBridge.mode = 'local';
+            }
+        }
+        bootNetwork();
+    </script>
+
+    <!-- ==================== メインゲームロジック ==================== -->
+    <script>
+        /* ==========================================================================
+           1. 可愛い「÷」キャラクターアイコン生成 ＆ ファビコン設定
+           ========================================================================== */
+        const CUTE_DIVIDE_SVG = `
+            <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+                <defs>
+                    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#fde047"/>
+                        <stop offset="100%" stop-color="#fb923c"/>
+                    </linearGradient>
+                </defs>
+                <circle cx="60" cy="60" r="54" fill="url(#bgGrad)" stroke="#ffffff" stroke-width="6"/>
+                <circle cx="60" cy="31" r="13" fill="#ffffff" stroke="#334155" stroke-width="3.5"/>
+                <circle cx="56" cy="30" r="2.2" fill="#334155"/>
+                <circle cx="64" cy="30" r="2.2" fill="#334155"/>
+                <path d="M57 34 Q60 37 63 34" stroke="#f43f5e" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+                <rect x="22" y="51" width="76" height="18" rx="9" fill="#ffffff" stroke="#334155" stroke-width="3.5"/>
+                <circle cx="48" cy="59" r="2.5" fill="#334155"/>
+                <circle cx="72" cy="59" r="2.5" fill="#334155"/>
+                <circle cx="41" cy="62" r="3" fill="#fda4af" opacity="0.8"/>
+                <circle cx="79" cy="62" r="3" fill="#fda4af" opacity="0.8"/>
+                <path d="M55 61 Q60 66 65 61" stroke="#334155" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                <circle cx="60" cy="89" r="13" fill="#ffffff" stroke="#334155" stroke-width="3.5"/>
+                <path d="M55 88 Q60 84 65 88" stroke="#334155" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            </svg>
+        `;
+
+        function setupIconsAndFavicon() {
+            document.getElementById('title-hero-icon').innerHTML = CUTE_DIVIDE_SVG;
+            document.getElementById('header-icon-slot').innerHTML = CUTE_DIVIDE_SVG;
+
+            const svgBlob = new Blob([CUTE_DIVIDE_SVG], { type: 'image/svg+xml' });
+            const url = URL.createObjectURL(svgBlob);
+            const link = document.createElement('link');
+            link.rel = 'icon';
+            link.type = 'image/svg+xml';
+            link.href = url;
+            document.head.appendChild(link);
+        }
+
+        /* ==========================================================================
+           2. 16:9 レスポンシブ自動スケーリング ＆ コンテキストメニュー無効化
+           ========================================================================== */
+        function resizeStage() {
+            const stage = document.getElementById('game-stage');
+            const winW = window.innerWidth;
+            const winH = window.innerHeight;
+            const scale = Math.min(winW / 1280, winH / 720);
+            stage.style.transform = `scale(${scale})`;
+        }
+
+        window.addEventListener('resize', resizeStage);
+        document.addEventListener('contextmenu', e => e.preventDefault());
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', e => {
+            const now = Date.now();
+            if (now - lastTouchEnd <= 300) {
+                e.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, { passive: false });
+
+        /* ==========================================================================
+           3. Web Audio API 効果音エンジン
+           ========================================================================== */
+        let audioCtx = null;
+        let isMuted = false;
+
+        function ensureAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            document.getElementById('mute-icon').textContent = isMuted ? '🔇' : '🔊';
+            document.getElementById('mute-label').textContent = isMuted ? '消音中' : '音あり';
+            if (!isMuted) playSound('click');
+        }
+
+        function playSound(type) {
+            if (isMuted) return;
+            try {
+                ensureAudio();
+                const now = audioCtx.currentTime;
+
+                if (type === 'click') {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(580, now);
+                    osc.frequency.exponentialRampToValueAtTime(820, now + 0.06);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+                    osc.connect(gain); gain.connect(audioCtx.destination);
+                    osc.start(now); osc.stop(now + 0.06);
+                } else if (type === 'step') {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.exponentialRampToValueAtTime(660, now + 0.08);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                    osc.connect(gain); gain.connect(audioCtx.destination);
+                    osc.start(now); osc.stop(now + 0.08);
+                } else if (type === 'dot') {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(300, now);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+                    osc.connect(gain); gain.connect(audioCtx.destination);
+                    osc.start(now); osc.stop(now + 0.07);
+                } else if (type === 'error') {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(165, now);
+                    osc.frequency.linearRampToValueAtTime(130, now + 0.35);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+                    osc.connect(gain); gain.connect(audioCtx.destination);
+                    osc.start(now); osc.stop(now + 0.36);
+                } else if (type === 'correct') {
+                    const notes = [523.25, 659.25, 783.99, 1046.50];
+                    notes.forEach((freq, idx) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'triangle';
+                        const t = now + idx * 0.11;
+                        osc.frequency.setValueAtTime(freq, t);
+                        gain.gain.setValueAtTime(0.22, t);
+                        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+                        osc.connect(gain); gain.connect(audioCtx.destination);
+                        osc.start(t); osc.stop(t + 0.35);
+                    });
+                } else if (type === 'coin') {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(987.77, now);
+                    osc.frequency.setValueAtTime(1318.51, now + 0.04);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+                    osc.connect(gain); gain.connect(audioCtx.destination);
+                    osc.start(now); osc.stop(now + 0.12);
+                } else if (type === 'fanfare') {
+                    const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+                    const times = [0, 0.1, 0.2, 0.32, 0.48, 0.62];
+                    notes.forEach((freq, i) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'triangle';
+                        const t = now + times[i];
+                        osc.frequency.setValueAtTime(freq, t);
+                        gain.gain.setValueAtTime(0.2, t);
+                        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+                        osc.connect(gain); gain.connect(audioCtx.destination);
+                        osc.start(t); osc.stop(t + 0.35);
+                    });
+                }
+            } catch (e) {}
+        }
+
+        /* ==========================================================================
+           4. トップ画面オプション管理（初期設定：1けた・商1けた・あまりなし）
+           ========================================================================== */
+        const gameSettings = {
+            divisor: '1',      // '1' | '2' | '3' | 'mix'
+            quotient: '1',     // '1' | '2' | '3' | 'mix'
+            remainder: 'none'  // 'none' | 'with' | 'mix'
+        };
+
+        function updateOptionButtonsUI() {
+            ['divisor', 'quotient', 'remainder'].forEach(key => {
+                const container = document.getElementById(`opt-${key}`);
+                container.querySelectorAll('.opt-btn').forEach(btn => {
+                    const isSelected = btn.dataset.val === gameSettings[key];
+                    if (isSelected) {
+                        btn.className = 'opt-btn py-2 rounded-xl font-black text-sm border-2 transition bg-emerald-500 text-white border-emerald-600 shadow-sm scale-[1.02]';
+                    } else {
+                        btn.className = 'opt-btn py-2 rounded-xl font-black text-sm border-2 transition bg-slate-50 hover:bg-slate-100 text-slate-600 border-slate-200';
+                    }
+                });
+            });
+        }
+
+        function setOption(key, val) {
+            playSound('click');
+            gameSettings[key] = val;
+            updateOptionButtonsUI();
+        }
+
+        function selectAllMix() {
+            playSound('click');
+            gameSettings.divisor = 'mix';
+            gameSettings.quotient = 'mix';
+            gameSettings.remainder = 'mix';
+            updateOptionButtonsUI();
+        }
+
+        /* ==========================================================================
+           5. わり算問題生成エンジン（空位「0」は5ステージ＝15問ごとに1回だけ出題）
+           ========================================================================== */
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        // 15問（5ステージ）ごとの空位スケジュール管理
+        let cycleCounter = 0;
+        let zeroSlotInCycle = randInt(0, 14);
+
+        function resetZeroSchedule() {
+            cycleCounter = 0;
+            zeroSlotInCycle = randInt(0, 14);
+        }
+
+        function generateDivisionProblem(settings, forceZero = null) {
+            const dDigits = settings.divisor === 'mix' ? randInt(1, 3) : parseInt(settings.divisor, 10);
+            let qDigits = settings.quotient === 'mix' ? randInt(1, 3) : parseInt(settings.quotient, 10);
+            const remMode = settings.remainder === 'mix' ? (Math.random() < 0.5 ? 'none' : 'with') : settings.remainder;
+
+            // 5ステージ（15問）サイクルで1回だけ空位（商に0を含む問題）を割り当てる
+            let allowZeroInQuotient = false;
+            if (forceZero !== null) {
+                allowZeroInQuotient = forceZero;
+            } else {
+                const posInCycle = cycleCounter % 15;
+                if (posInCycle === 0 && cycleCounter > 0) {
+                    zeroSlotInCycle = randInt(0, 14);
+                }
+                if (posInCycle === zeroSlotInCycle && settings.quotient !== '1') {
+                    allowZeroInQuotient = true;
+                    if (qDigits === 1) qDigits = randInt(2, 3); // ミックス時は2けた以上にする
+                }
+                cycleCounter++;
+            }
+
+            let divisor = 2;
+            if (dDigits === 1) divisor = randInt(2, 9);
+            else if (dDigits === 2) divisor = randInt(11, 98);
+            else divisor = randInt(102, 499);
+
+            let quotient = 1;
+            if (qDigits === 1) {
+                quotient = randInt(2, 9);
+            } else if (qDigits === 2) {
+                if (allowZeroInQuotient) {
+                    // 必ず0を含む2桁（例: 10, 20, 70...）
+                    quotient = randInt(1, 9) * 10;
+                } else {
+                    // 0を含まない2桁（11〜99で一の位が0でない）
+                    quotient = randInt(1, 9) * 10 + randInt(1, 9);
+                }
+            } else {
+                if (allowZeroInQuotient) {
+                    // 必ず0を含む3桁（例: 204, 308, 120...）
+                    if (Math.random() < 0.75) {
+                        quotient = randInt(1, 9) * 100 + randInt(1, 9);
+                    } else {
+                        quotient = randInt(1, 9) * 100 + randInt(1, 9) * 10;
+                    }
+                } else {
+                    // 0を含まない3桁
+                    quotient = randInt(1, 9) * 100 + randInt(1, 9) * 10 + randInt(1, 9);
+                }
+            }
+
+            const remainder = remMode === 'none' ? 0 : randInt(1, divisor - 1);
+            const dividend = divisor * quotient + remainder;
+
+            return {
+                divisor,
+                dividend,
+                quotient,
+                remainder
+            };
+        }
+
+        /* ==========================================================================
+           6. 筆算データの構築とSVG一体型筆算グリッド描画
+           ========================================================================== */
+        let currentProblem = null;
+        let hissanState = null;
+        let isAnimating = false;
+
+        function createHissanState(problem) {
+            const dStr = String(problem.divisor);
+            const nStr = String(problem.dividend);
+            const qStr = String(problem.quotient);
+            const dLen = dStr.length;
+            const nLen = nStr.length;
+            const qLen = qStr.length;
+
+            const firstQuotientColOffset = nLen - qLen;
+
+            const steps = [];
+            let currentPartial = 0;
+            for (let i = 0; i <= firstQuotientColOffset; i++) {
+                currentPartial = currentPartial * 10 + parseInt(nStr[i], 10);
+            }
+
+            for (let s = 0; s < qLen; s++) {
+                const targetDigitIdx = firstQuotientColOffset + s;
+                const trueQ = parseInt(qStr[s], 10);
+                const trueProd = problem.divisor * trueQ;
+                const trueDiff = currentPartial - trueProd;
+                const hasNext = s < qLen - 1;
+                const nextDigit = hasNext ? parseInt(nStr[targetDigitIdx + 1], 10) : null;
+
+                steps.push({
+                    stepIndex: s,
+                    targetDigitIdx,
+                    partialDividend: currentPartial,
+                    trueQ,
+                    trueProd,
+                    trueDiff,
+                    hasNext,
+                    nextDigit
+                });
+
+                if (hasNext) {
+                    currentPartial = trueDiff * 10 + nextDigit;
+                }
+            }
+
+            return {
+                problem,
+                dStr,
+                nStr,
+                qStr,
+                dLen,
+                nLen,
+                qLen,
+                firstQuotientColOffset,
+                steps,
+                currentStepIdx: 0,
+                enteredQuotients: Array(qLen).fill(''),
+                historyRows: [],
+                trialRow: null,
+                completed: false
+            };
+        }
+
+        /**
+         * 筆算グリッドをHTMLとして描画
+         * ・「）」と上の横線は1本の連続したSVGパスで隙間なく接続
+         * ・「おろす」時に横線が右隣の列まで伸び、途中経過の差が0のときは0を表示しない
+         */
+        function renderHissanHTML(state, isMini = false) {
+            if (!state) return '';
+            const cellClass = isMini ? 'hissan-cell-mini' : 'hissan-cell';
+            const barClass = isMini ? 'hissan-sub-line-bar-mini' : 'hissan-sub-line-bar';
+            const cellW = isMini ? 30 : 56;
+            const cellH = isMini ? 34 : 62;
+            const strokeW = isMini ? 2.5 : 4;
+
+            const { dStr, nStr, dLen, nLen, firstQuotientColOffset, currentStepIdx, enteredQuotients, historyRows, trialRow, completed } = state;
+            const totalCols = dLen + 1 + nLen;
+            const prefixCols = dLen + 1;
+
+            let html = `<div class="inline-flex flex-col select-none">`;
+
+            // 1行目: 商の行
+            html += `<div class="flex">`;
+            for (let c = 0; c < totalCols; c++) {
+                const nIdx = c - (dLen + 1);
+                const qIdx = nIdx - firstQuotientColOffset;
+                let content = '';
+                let extraClass = '';
+
+                if (qIdx >= 0 && qIdx < enteredQuotients.length) {
+                    content = enteredQuotients[qIdx];
+                    if (!completed && !isMini && qIdx === currentStepIdx) {
+                        extraClass = 'active-quotient-cell';
+                    } else if (content !== '') {
+                        extraClass = 'text-emerald-700';
+                    }
+                }
+                html += `<div class="${cellClass} ${extraClass}">${content}</div>`;
+            }
+            html += `</div>`;
+
+            // 2行目: わる数 ＋「）」と1本に繋がった上の横線 ＋ わられる数
+            const bracketAndLineW = (1 + nLen) * cellW;
+            const curveStartX = cellW * 0.45;
+            const curvePeakX = cellW * 0.85;
+            const topY = strokeW / 2 + 1;
+            const botY = cellH - 4;
+            const midY = (topY + botY) / 2;
+
+            html += `<div class="flex relative">`;
+            // わる数セル
+            for (let c = 0; c < dLen; c++) {
+                html += `<div class="${cellClass}">${dStr[c]}</div>`;
+            }
+            // 「）」と上の横線を1本のSVGパスで一体化して重ねる
+            html += `<div class="relative flex" style="width: ${bracketAndLineW}px; height: ${cellH}px;">`;
+            html += `
+                <svg width="${bracketAndLineW}" height="${cellH}" viewBox="0 0 ${bracketAndLineW} ${cellH}" class="absolute inset-0 pointer-events-none z-10 overflow-visible">
+                    <path d="M ${curveStartX} ${botY} Q ${curvePeakX} ${midY} ${curveStartX + 4} ${topY} L ${bracketAndLineW - 2} ${topY}"
+                          fill="none" stroke="#334155" stroke-width="${strokeW}" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+            `;
+            // 「）」の余白セル
+            html += `<div class="${cellClass}"></div>`;
+            // わられる数セル
+            for (let i = 0; i < nLen; i++) {
+                html += `<div class="${cellClass}">${nStr[i]}</div>`;
+            }
+            html += `</div></div>`;
+
+            // 3行目以降: 確定した途中計算（かける行 と ひく＋おろす行）
+            historyRows.forEach(row => {
+                const startCol = prefixCols + row.lineStart;
+                const spanCols = row.lineEnd - row.lineStart + 1;
+                const barLeft = startCol * cellW + 2;
+                const barWidth = Math.max(0, spanCols * cellW - 4);
+
+                // かける行（1本の連続した横線バーを下に配置）
+                html += `<div class="flex relative">`;
+                for (let c = 0; c < totalCols; c++) {
+                    const nIdx = c - prefixCols;
+                    const ch = row.prodMap[nIdx] !== undefined ? row.prodMap[nIdx] : '';
+                    html += `<div class="${cellClass} text-slate-700">${ch}</div>`;
+                }
+                if (spanCols > 0) {
+                    html += `<div class="${barClass}" style="left: ${barLeft}px; width: ${barWidth}px;"></div>`;
+                }
+                html += `</div>`;
+
+                // ひく（＋おろす）行
+                html += `<div class="flex">`;
+                for (let c = 0; c < totalCols; c++) {
+                    const nIdx = c - prefixCols;
+                    const cellObj = row.diffMap[nIdx];
+                    const ch = cellObj ? cellObj.char : '';
+                    const animCls = cellObj && cellObj.isDrop ? 'simple-appear text-slate-800' : 'text-slate-800';
+                    html += `<div class="${cellClass} ${animCls}">${ch}</div>`;
+                }
+                html += `</div>`;
+            });
+
+            // 試行中のアニメーション行（かける表示中 / ミス時の「・・・」表示中）
+            if (trialRow) {
+                const startCol = prefixCols + trialRow.lineStart;
+                const spanCols = trialRow.lineEnd - trialRow.lineStart + 1;
+                const barLeft = startCol * cellW + 2;
+                const barWidth = Math.max(0, spanCols * cellW - 4);
+
+                html += `<div class="flex relative">`;
+                for (let c = 0; c < totalCols; c++) {
+                    const nIdx = c - prefixCols;
+                    const ch = trialRow.prodMap[nIdx] !== undefined ? trialRow.prodMap[nIdx] : '';
+                    const popCls = ch !== '' ? 'pop-anim text-sky-700' : '';
+                    html += `<div class="${cellClass} ${popCls}">${ch}</div>`;
+                }
+                if (spanCols > 0) {
+                    html += `<div class="${barClass}" style="left: ${barLeft}px; width: ${barWidth}px;"></div>`;
+                }
+                html += `</div>`;
+
+                if (trialRow.showDiffRow) {
+                    html += `<div class="flex">`;
+                    for (let c = 0; c < totalCols; c++) {
+                        const nIdx = c - prefixCols;
+                        const dotChar = trialRow.dotsMap[nIdx] || '';
+                        const dotCls = dotChar === '・' ? 'dot-anim' : 'text-slate-800';
+                        html += `<div class="${cellClass} ${dotCls}">${dotChar}</div>`;
+                    }
+                    html += `</div>`;
+                }
+            }
+
+            html += `</div>`;
+            return html;
+        }
+
+        function refreshMyBoard() {
+            document.getElementById('my-hissan-container').innerHTML = renderHissanHTML(hissanState, false);
+            syncBattleStateToCloud();
+        }
+
+        function setGuideStep(stepNum, hintText) {
+            for (let i = 1; i <= 4; i++) {
+                const el = document.getElementById(`guide-step-${i}`);
+                if (i === stepNum) {
+                    el.className = 'px-3 py-2 rounded-xl bg-amber-100 text-amber-900 border-2 border-amber-400 flex items-center justify-between scale-[1.03] transition';
+                } else {
+                    el.className = 'px-3 py-2 rounded-xl bg-slate-50 text-slate-400 flex items-center justify-between transition';
+                }
+            }
+            if (hintText) {
+                document.getElementById('guide-hint-box').textContent = hintText;
+            }
+        }
+
+        /* ==========================================================================
+           7. プレイヤー入力＆筆算ステップアニメーション
+           ========================================================================== */
+        function inputDigit(num) {
+            if (isAnimating || !hissanState || hissanState.completed) return;
+            playSound('click');
+            document.getElementById('error-bubble').classList.add('hidden');
+            hissanState.enteredQuotients[hissanState.currentStepIdx] = String(num);
+            refreshMyBoard();
+        }
+
+        function clearDigit() {
+            if (isAnimating || !hissanState || hissanState.completed) return;
+            playSound('click');
+            document.getElementById('error-bubble').classList.add('hidden');
+            hissanState.enteredQuotients[hissanState.currentStepIdx] = '';
+            refreshMyBoard();
+        }
+
+        window.addEventListener('keydown', (e) => {
+            const gameScreen = document.getElementById('screen-game');
+            if (gameScreen.classList.contains('hidden')) return;
+            if (!document.getElementById('modal-stage-clear').classList.contains('hidden')) return;
+            if (!document.getElementById('modal-battle-result').classList.contains('hidden')) return;
+
+            if (e.key >= '0' && e.key <= '9') {
+                e.preventDefault();
+                inputDigit(parseInt(e.key, 10));
+            } else if (e.key === 'Backspace' || e.key === 'Delete') {
+                e.preventDefault();
+                clearDigit();
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                submitQuotient();
+            }
+        });
+
+        const sleep = ms => new Promise(res => setTimeout(res, ms));
+
+        /**
+         * 「決定」ボタン押下時のメイン処理
+         */
+        async function submitQuotient() {
+            if (isAnimating || !hissanState || hissanState.completed) return;
+            const step = hissanState.steps[hissanState.currentStepIdx];
+            const valStr = hissanState.enteredQuotients[hissanState.currentStepIdx];
+
+            if (valStr === '') {
+                const board = document.getElementById('my-board-wrapper');
+                board.classList.remove('shake-anim');
+                void board.offsetWidth;
+                board.classList.add('shake-anim');
+                playSound('dot');
+                return;
+            }
+
+            isAnimating = true;
+            document.getElementById('error-bubble').classList.add('hidden');
+
+            const chosenQ = parseInt(valStr, 10);
+            const divisor = hissanState.problem.divisor;
+            const prod = divisor * chosenQ;
+            const prodStr = String(prod);
+
+            // ②「かける」のアニメーション表示準備
+            setGuideStep(2, `${divisor} × ${chosenQ} ＝ ${prod} を計算中...`);
+            const lineEnd = step.targetDigitIdx;
+            const lineStart = Math.min(step.targetDigitIdx - String(step.partialDividend).length + 1, lineEnd - prodStr.length + 1);
+
+            hissanState.trialRow = {
+                prodMap: {},
+                lineStart: Math.max(0, lineStart),
+                lineEnd,
+                showDiffRow: false,
+                dotsMap: {}
+            };
+            refreshMyBoard();
+
+            for (let i = prodStr.length - 1; i >= 0; i--) {
+                await sleep(160);
+                const col = lineEnd - (prodStr.length - 1 - i);
+                hissanState.trialRow.prodMap[col] = prodStr[i];
+                playSound('step');
+                refreshMyBoard();
+            }
+
+            await sleep(260);
+
+            // 正誤チェック
+            const isTooBig = prod > step.partialDividend;
+            const isTooSmall = (step.partialDividend - prod) >= divisor;
+
+            if (isTooBig || isTooSmall) {
+                // 仮商が間違っている場合：ひき算の答えの行に「・」「・」「・」を1つずつ表示
+                setGuideStep(3, 'あれ？ひき算できるかな…？');
+                hissanState.trialRow.showDiffRow = true;
+                refreshMyBoard();
+
+                const dotCount = Math.min(3, Math.max(2, prodStr.length));
+                for (let d = 0; d < dotCount; d++) {
+                    await sleep(260);
+                    const col = lineEnd - d;
+                    if (col >= 0) {
+                        hissanState.trialRow.dotsMap[col] = '・';
+                        playSound('dot');
+                        refreshMyBoard();
+                    }
+                }
+
+                await sleep(320);
+
+                playSound('error');
+                const board = document.getElementById('my-board-wrapper');
+                board.classList.remove('shake-anim');
+                void board.offsetWidth;
+                board.classList.add('shake-anim');
+
+                const bubble = document.getElementById('error-bubble');
+                bubble.textContent = isTooBig
+                    ? '⚠️ 大きすぎて ひけないよ！ 商を小さくしよう'
+                    : '⚠️ まだ われるよ！ 商を大きくしよう';
+                bubble.classList.remove('hidden');
+
+                await sleep(650);
+
+                hissanState.trialRow = null;
+                hissanState.enteredQuotients[hissanState.currentStepIdx] = '';
+                setGuideStep(1, 'もういちど 商を立ててみよう！');
+                isAnimating = false;
+                refreshMyBoard();
+                return;
+            }
+
+            // ③「ひく」のアニメーション
+            setGuideStep(3, `${step.partialDividend} － ${prod} ＝ ${step.trueDiff}`);
+            const diffMap = {};
+
+            // 途中のステップ（step.hasNext が true）でひき算の答えが 0 の場合は「0」を表示しない！
+            // 一番最後の位（!step.hasNext）のときだけ「0」を表示する
+            if (!(step.hasNext && step.trueDiff === 0)) {
+                const diffStr = String(step.trueDiff);
+                for (let i = 0; i < diffStr.length; i++) {
+                    const col = lineEnd - (diffStr.length - 1 - i);
+                    diffMap[col] = { char: diffStr[i], isDrop: false };
+                }
+            }
+
+            const completedRow = {
+                prodMap: { ...hissanState.trialRow.prodMap },
+                lineStart: hissanState.trialRow.lineStart,
+                lineEnd: hissanState.trialRow.lineEnd,
+                diffMap
+            };
+
+            hissanState.trialRow = null;
+            hissanState.historyRows.push(completedRow);
+            playSound('step');
+            refreshMyBoard();
+
+            await sleep(320);
+
+            // ④ 次の位があれば「おろす」アニメーション
+            // ・おろす数字の上まで横線（lineEnd）を1列右へ伸ばす
+            // ・おろす数字は通常色でスッと表示（青色・上下移動なし）
+            if (step.hasNext) {
+                setGuideStep(4, `つぎの位の「${step.nextDigit}」をおろすよ！`);
+                await sleep(200);
+                const dropCol = lineEnd + 1;
+                completedRow.lineEnd = dropCol; // 横線をおろした数字の上まで延長
+                completedRow.diffMap[dropCol] = { char: String(step.nextDigit), isDrop: true };
+                playSound('step');
+                refreshMyBoard();
+
+                await sleep(380);
+
+                hissanState.currentStepIdx++;
+                setGuideStep(1, 'つぎの 位の「商」を立てよう！');
+                isAnimating = false;
+                refreshMyBoard();
+            } else {
+                // 全位完了！問題クリア！
+                hissanState.completed = true;
+                setGuideStep(1, 'やったね！ぜんぶの位に 商が立ったよ！');
+                refreshMyBoard();
+                await handleProblemSolved();
+                isAnimating = false;
+            }
+        }
+
+        /* ==========================================================================
+           8. 1人モードの進行・タイマー・2段階スコア加算アニメーション
+           ========================================================================== */
+        let gameMode = 'solo';
+        let soloState = {
+            stage: 1,
+            qInStage: 1,
+            totalSolved: 0,
+            score: 0,
+            timeLeft: 180,
+            timerInterval: null
+        };
+
+        function startSoloGame() {
+            playSound('click');
+            resetZeroSchedule();
+            gameMode = 'solo';
+            soloState = {
+                stage: 1,
+                qInStage: 1,
+                totalSolved: 0,
+                score: 0,
+                timeLeft: 180,
+                timerInterval: null
+            };
+
+            switchScreen('screen-game');
+            document.getElementById('solo-hud').classList.remove('hidden');
+            document.getElementById('solo-hud').classList.add('flex');
+            document.getElementById('battle-hud').classList.add('hidden');
+            document.getElementById('opponent-monitor').classList.add('hidden');
+            document.getElementById('opponent-monitor').classList.remove('flex');
+
+            updateSoloHud();
+            loadNextSoloProblem();
+            startSoloTimer();
+        }
+
+        function updateSoloHud() {
+            document.getElementById('hud-stage').textContent = soloState.stage;
+            document.getElementById('hud-q-num').textContent = soloState.qInStage;
+            document.getElementById('hud-timer').textContent = soloState.timeLeft;
+            document.getElementById('hud-score').textContent = soloState.score;
+        }
+
+        function startSoloTimer() {
+            stopSoloTimer();
+            soloState.timerInterval = setInterval(() => {
+                if (isAnimating) return;
+                soloState.timeLeft--;
+                if (soloState.timeLeft < 0) soloState.timeLeft = 0;
+                updateSoloHud();
+
+                if (soloState.timeLeft <= 0) {
+                    stopSoloTimer();
+                    showSoloTimeUpResult();
+                }
+            }, 1000);
+        }
+
+        function stopSoloTimer() {
+            if (soloState.timerInterval) {
+                clearInterval(soloState.timerInterval);
+                soloState.timerInterval = null;
+            }
+        }
+
+        function loadNextSoloProblem() {
+            document.getElementById('my-red-maru').classList.add('hidden');
+            document.getElementById('error-bubble').classList.add('hidden');
+            currentProblem = generateDivisionProblem(gameSettings);
+            hissanState = createHissanState(currentProblem);
+
+            document.getElementById('problem-badge').textContent = `ステージ${soloState.stage} - 第${soloState.qInStage}問`;
+            document.getElementById('problem-text-hint').textContent = `${currentProblem.dividend} ÷ ${currentProblem.divisor}`;
+            setGuideStep(1, '光っているマスに立てる「商」をえらんでね！');
+            refreshMyBoard();
+        }
+
+        async function handleProblemSolved() {
+            playSound('correct');
+            document.getElementById('my-red-maru').classList.remove('hidden');
+
+            if (gameMode === 'solo') {
+                soloState.totalSolved++;
+                soloState.score += 10;
+                updateSoloHud();
+
+                await sleep(1100);
+                document.getElementById('my-red-maru').classList.add('hidden');
+
+                if (soloState.qInStage < 3) {
+                    soloState.qInStage++;
+                    updateSoloHud();
+                    loadNextSoloProblem();
+                } else {
+                    stopSoloTimer();
+                    await showStageClearAnimation(false);
+                }
+            } else {
+                await handleBattleRoundSolved();
+            }
+        }
+
+        async function showStageClearAnimation(isTimeUp) {
+            const modal = document.getElementById('modal-stage-clear');
+            const badge = document.getElementById('sc-badge');
+            const title = document.getElementById('sc-title');
+            const step1Row = document.getElementById('sc-step1-row');
+            const step1Desc = document.getElementById('sc-step1-desc');
+            const step1Val = document.getElementById('sc-step1-val');
+            const step2Row = document.getElementById('sc-step2-row');
+            const remSecEl = document.getElementById('sc-rem-sec');
+            const step2Val = document.getElementById('sc-step2-val');
+            const totalVal = document.getElementById('sc-total-val');
+            const nextBtn = document.getElementById('sc-next-btn');
+
+            modal.classList.remove('hidden');
+            nextBtn.classList.add('hidden');
+
+            step1Val.textContent = '0';
+            step2Val.textContent = '0';
+            step2Row.classList.add('opacity-40');
+            step2Row.classList.remove('ring-2', 'ring-rose-400', 'bg-rose-50');
+            step1Row.classList.add('ring-2', 'ring-emerald-400', 'bg-emerald-50');
+
+            const startScore = soloState.score;
+            totalVal.textContent = startScore;
+
+            if (isTimeUp) {
+                badge.textContent = '⏰ タイムアップ！';
+                title.textContent = `ステージ ${soloState.stage} までチャレンジ！`;
+                step1Desc.textContent = `せいかい数 ${soloState.totalSolved} 問（ステージボーナスなし）`;
+            } else {
+                playSound('fanfare');
+                badge.textContent = `🎉 ステージ ${soloState.stage} クリア！`;
+                title.textContent = 'ステージクリア！';
+                step1Desc.textContent = '3問せいかい(30pt) ＋ ステージボーナス(100pt)';
+            }
+
+            // 第1段階: 正解ポイント＋ステージボーナス加算
+            const stageBonus = isTimeUp ? 0 : 100;
+            let currentDisplayTotal = startScore;
+
+            if (stageBonus > 0) {
+                const steps = 20;
+                const inc = stageBonus / steps;
+                for (let i = 1; i <= steps; i++) {
+                    await sleep(35);
+                    const added = Math.round(inc * i);
+                    step1Val.textContent = 30 + added;
+                    totalVal.textContent = startScore + added;
+                    if (i % 3 === 0) playSound('coin');
+                }
+                soloState.score += stageBonus;
+                currentDisplayTotal = soloState.score;
+                updateSoloHud();
+            } else {
+                step1Val.textContent = soloState.totalSolved * 10;
+            }
+
+            // 一呼吸おく
+            await sleep(750);
+
+            // 第2段階: 残り秒数ボーナス加算
+            step1Row.classList.remove('ring-2', 'ring-emerald-400', 'bg-emerald-50');
+            step2Row.classList.remove('opacity-40');
+            step2Row.classList.add('ring-2', 'ring-rose-400', 'bg-rose-50');
+
+            const remSeconds = soloState.timeLeft;
+            remSecEl.textContent = remSeconds;
+
+            if (remSeconds > 0) {
+                const steps = Math.min(30, remSeconds);
+                for (let i = 1; i <= steps; i++) {
+                    await sleep(30);
+                    const addedSec = Math.round((remSeconds / steps) * i);
+                    step2Val.textContent = addedSec;
+                    totalVal.textContent = currentDisplayTotal + addedSec;
+                    if (i % 2 === 0) playSound('coin');
+                }
+                soloState.score += remSeconds;
+                updateSoloHud();
+            } else {
+                step2Val.textContent = '0';
+            }
+
+            await sleep(300);
+
+            if (isTimeUp) {
+                nextBtn.textContent = '🏠 トップ画面へ もどる';
+                nextBtn.onclick = returnToTitle;
+            } else {
+                nextBtn.textContent = `つぎの「ステージ ${soloState.stage + 1}」へ！ ▶`;
+                nextBtn.onclick = proceedAfterStageClear;
+            }
+            nextBtn.classList.remove('hidden');
+        }
+
+        function showSoloTimeUpResult() {
+            showStageClearAnimation(true);
+        }
+
+        function proceedAfterStageClear() {
+            playSound('click');
+            document.getElementById('modal-stage-clear').classList.add('hidden');
+            soloState.stage++;
+            soloState.qInStage = 1;
+            updateSoloHud();
+            loadNextSoloProblem();
+            startSoloTimer();
+        }
+
+        /* ==========================================================================
+           9. 通信対戦モード（4桁の合言葉マッチング ＆ 5回勝負リアルタイム同期）
+           ========================================================================== */
+        let battleState = {
+            roomId: null,
+            role: null,
+            problems: [],
+            currentRound: 0,
+            myWins: 0,
+            oppWins: 0,
+            roundSolvedBy: null,
+            unsubscribe: null,
+            cpuTimer: null
+        };
+
+        function openBattleLobby() {
+            playSound('click');
+            switchScreen('screen-lobby');
+            document.getElementById('lobby-choice-area').classList.remove('hidden');
+            document.getElementById('lobby-waiting-area').classList.add('hidden');
+            document.getElementById('lobby-message').classList.add('hidden');
+            document.getElementById('join-room-input').value = '';
+        }
+
+        function showLobbyMessage(msg) {
+            const el = document.getElementById('lobby-message');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+        }
+
+        function generateBattle5Problems() {
+            // 5問中最大1問まで空位問題を含める
+            const zeroIdx = (gameSettings.quotient !== '1') ? randInt(0, 4) : -1;
+            return Array.from({ length: 5 }, (_, idx) =>
+                generateDivisionProblem(gameSettings, idx === zeroIdx)
+            );
+        }
+
+        async function createBattleRoom() {
+            playSound('click');
+            const net = window.NetBridge;
+            const roomId = String(randInt(1000, 9999));
+            const problems = generateBattle5Problems();
+
+            battleState = {
+                roomId,
+                role: 'host',
+                problems,
+                currentRound: 0,
+                myWins: 0,
+                oppWins: 0,
+                roundSolvedBy: null,
+                unsubscribe: null,
+                cpuTimer: null
+            };
+
+            document.getElementById('lobby-choice-area').classList.add('hidden');
+            document.getElementById('lobby-waiting-area').classList.remove('hidden');
+            document.getElementById('created-room-code').textContent = roomId;
+            document.getElementById('lobby-message').classList.add('hidden');
+
+            try {
+                await net.setRoom(roomId, {
+                    roomId,
+                    status: 'waiting',
+                    hostId: net.userId,
+                    guestId: null,
+                    problemsJson: JSON.stringify(problems),
+                    currentRound: 0,
+                    hostWins: 0,
+                    guestWins: 0,
+                    roundWinner: null,
+                    hostStateJson: '',
+                    guestStateJson: '',
+                    updatedAt: Date.now()
+                });
+
+                subscribeToBattleRoom(roomId);
+            } catch (err) {
+                console.error(err);
+                showLobbyMessage('部屋の作成に失敗しました。もう一度お試しください。');
+            }
+        }
+
+        async function joinBattleRoom() {
+            playSound('click');
+            const inputCode = document.getElementById('join-room-input').value.trim();
+            if (!/^\d{4}$/.test(inputCode)) {
+                showLobbyMessage('4けたの数字を入力してね！');
+                return;
+            }
+
+            const net = window.NetBridge;
+            try {
+                const snap = await net.getRoom(inputCode);
+                if (!snap.exists()) {
+                    showLobbyMessage(`合言葉「${inputCode}」の部屋が見つかりませんでした。先に相手側で「合言葉をつくる」を押してね！`);
+                    return;
+                }
+                const data = snap.data();
+                if (data.status !== 'waiting') {
+                    showLobbyMessage('この部屋はすでに対戦中か終了しています。');
+                    return;
+                }
+
+                const problems = JSON.parse(data.problemsJson);
+                battleState = {
+                    roomId: inputCode,
+                    role: 'guest',
+                    problems,
+                    currentRound: 0,
+                    myWins: 0,
+                    oppWins: 0,
+                    roundSolvedBy: null,
+                    unsubscribe: null,
+                    cpuTimer: null
+                };
+
+                await net.updateRoom(inputCode, {
+                    status: 'playing',
+                    guestId: net.userId,
+                    updatedAt: Date.now()
+                });
+
+                subscribeToBattleRoom(inputCode);
+            } catch (err) {
+                console.error(err);
+                showLobbyMessage('部屋への参加に失敗しました。');
+            }
+        }
+
+        function subscribeToBattleRoom(roomId) {
+            const net = window.NetBridge;
+            if (battleState.unsubscribe) battleState.unsubscribe();
+
+            battleState.unsubscribe = net.watchRoom(roomId, async (docSnap) => {
+                if (!docSnap.exists()) return;
+                const data = docSnap.data();
+
+                if (data.status === 'playing' && document.getElementById('screen-game').classList.contains('hidden')) {
+                    startBattleMatchUI(roomId);
+                }
+
+                if (data.status === 'playing') {
+                    const isHost = battleState.role === 'host';
+                    battleState.myWins = isHost ? data.hostWins : data.guestWins;
+                    battleState.oppWins = isHost ? data.guestWins : data.hostWins;
+                    updateBattleHud();
+
+                    const oppJson = isHost ? data.guestStateJson : data.hostStateJson;
+                    if (oppJson) {
+                        try {
+                            const oppParsed = JSON.parse(oppJson);
+                            document.getElementById('opp-hissan-container').innerHTML = renderHissanHTML(oppParsed, true);
+                            if (oppParsed.completed) {
+                                document.getElementById('opp-red-maru').classList.remove('hidden');
+                                document.getElementById('opp-status-bar').textContent = '🎉 あいてが先にクリア！';
+                            } else {
+                                document.getElementById('opp-red-maru').classList.add('hidden');
+                                document.getElementById('opp-status-bar').textContent =
+                                    oppParsed.trialRow ? '計算中...' : `${oppParsed.currentStepIdx + 1}けた目の商を入力中`;
+                            }
+                        } catch (e) {}
+                    }
+
+                    if (data.roundWinner && battleState.roundSolvedBy !== data.currentRound) {
+                        battleState.roundSolvedBy = data.currentRound;
+                        const iWonRound = data.roundWinner === battleState.role;
+                        if (!iWonRound) {
+                            playSound('error');
+                            document.getElementById('opp-status-bar').textContent = '⚡ あいてが先に正解しました！';
+                        }
+
+                        await sleep(1600);
+
+                        if (isHost) {
+                            const nextRound = data.currentRound + 1;
+                            if (nextRound >= 5) {
+                                await net.updateRoom(roomId, { status: 'finished' });
+                            } else {
+                                await net.updateRoom(roomId, {
+                                    currentRound: nextRound,
+                                    roundWinner: null,
+                                    hostStateJson: '',
+                                    guestStateJson: ''
+                                });
+                            }
+                        }
+                    }
+
+                    if (data.currentRound !== battleState.currentRound && data.currentRound < 5) {
+                        battleState.currentRound = data.currentRound;
+                        loadBattleRoundProblem();
+                    }
+                }
+
+                if (data.status === 'finished') {
+                    const isHost = battleState.role === 'host';
+                    battleState.myWins = isHost ? data.hostWins : data.guestWins;
+                    battleState.oppWins = isHost ? data.guestWins : data.hostWins;
+                    showBattleFinalResult();
+                }
+            }, (error) => {
+                console.error("Snapshot error:", error);
+            });
+        }
+
+        function startCpuPracticeBattle() {
+            playSound('click');
+            const problems = generateBattle5Problems();
+            battleState = {
+                roomId: 'CPU練習',
+                role: 'cpu',
+                problems,
+                currentRound: 0,
+                myWins: 0,
+                oppWins: 0,
+                roundSolvedBy: null,
+                unsubscribe: null,
+                cpuTimer: null
+            };
+            startBattleMatchUI('CPU練習');
+        }
+
+        function startBattleMatchUI(roomId) {
+            gameMode = 'battle';
+            switchScreen('screen-game');
+            document.getElementById('solo-hud').classList.add('hidden');
+            document.getElementById('battle-hud').classList.remove('hidden');
+            document.getElementById('battle-hud').classList.add('flex');
+            document.getElementById('opponent-monitor').classList.remove('hidden');
+            document.getElementById('opponent-monitor').classList.add('flex');
+
+            document.getElementById('hud-room-id').textContent = roomId;
+            updateBattleHud();
+            loadBattleRoundProblem();
+        }
+
+        function renderStars(wins) {
+            return '★'.repeat(wins) + '☆'.repeat(Math.max(0, 5 - wins));
+        }
+
+        function updateBattleHud() {
+            document.getElementById('hud-round').textContent = Math.min(5, battleState.currentRound + 1);
+            document.getElementById('hud-my-stars').textContent = renderStars(battleState.myWins);
+            document.getElementById('opp-stars').textContent = renderStars(battleState.oppWins);
+        }
+
+        function loadBattleRoundProblem() {
+            document.getElementById('my-red-maru').classList.add('hidden');
+            document.getElementById('opp-red-maru').classList.add('hidden');
+            document.getElementById('error-bubble').classList.add('hidden');
+            document.getElementById('opp-status-bar').textContent = '商を考えています...';
+
+            currentProblem = battleState.problems[battleState.currentRound];
+            hissanState = createHissanState(currentProblem);
+
+            document.getElementById('problem-badge').textContent = `第 ${battleState.currentRound + 1} / 5 問`;
+            document.getElementById('problem-text-hint').textContent = `${currentProblem.dividend} ÷ ${currentProblem.divisor}`;
+            setGuideStep(1, '相手より速く「商」を立てよう！');
+            updateBattleHud();
+            refreshMyBoard();
+
+            if (battleState.role === 'cpu') {
+                startCpuOpponentSimulation();
+            }
+        }
+
+        async function syncBattleStateToCloud() {
+            if (gameMode !== 'battle' || battleState.role === 'cpu') return;
+            const net = window.NetBridge;
+            if (!battleState.roomId || !hissanState) return;
+
+            try {
+                const fieldKey = battleState.role === 'host' ? 'hostStateJson' : 'guestStateJson';
+                await net.updateRoom(battleState.roomId, {
+                    [fieldKey]: JSON.stringify(hissanState),
+                    updatedAt: Date.now()
+                });
+            } catch (e) {}
+        }
+
+        async function handleBattleRoundSolved() {
+            if (battleState.roundSolvedBy === battleState.currentRound) return;
+            battleState.roundSolvedBy = battleState.currentRound;
+
+            if (battleState.role === 'cpu') {
+                if (battleState.cpuTimer) clearInterval(battleState.cpuTimer);
+                battleState.myWins++;
+                updateBattleHud();
+                await sleep(1400);
+                battleState.currentRound++;
+                if (battleState.currentRound >= 5) {
+                    showBattleFinalResult();
+                } else {
+                    loadBattleRoundProblem();
+                }
+                return;
+            }
+
+            const net = window.NetBridge;
+            const snap = await net.getRoom(battleState.roomId);
+            if (snap.exists() && !snap.data().roundWinner) {
+                const isHost = battleState.role === 'host';
+                await net.updateRoom(battleState.roomId, {
+                    roundWinner: battleState.role,
+                    hostWins: isHost ? snap.data().hostWins + 1 : snap.data().hostWins,
+                    guestWins: !isHost ? snap.data().guestWins + 1 : snap.data().guestWins
+                });
+            }
+        }
+
+        function startCpuOpponentSimulation() {
+            if (battleState.cpuTimer) clearInterval(battleState.cpuTimer);
+            const cpuHissan = createHissanState(currentProblem);
+            document.getElementById('opp-hissan-container').innerHTML = renderHissanHTML(cpuHissan, true);
+
+            battleState.cpuTimer = setInterval(async () => {
+                if (battleState.roundSolvedBy === battleState.currentRound) {
+                    clearInterval(battleState.cpuTimer);
+                    return;
+                }
+                const sIdx = cpuHissan.currentStepIdx;
+                const step = cpuHissan.steps[sIdx];
+                cpuHissan.enteredQuotients[sIdx] = String(step.trueQ);
+
+                const prodStr = String(step.trueProd);
+                const prodMap = {};
+                for (let i = 0; i < prodStr.length; i++) {
+                    prodMap[step.targetDigitIdx - (prodStr.length - 1 - i)] = prodStr[i];
+                }
+                const diffMap = {};
+                if (!(step.hasNext && step.trueDiff === 0)) {
+                    const diffStr = String(step.trueDiff);
+                    for (let i = 0; i < diffStr.length; i++) {
+                        diffMap[step.targetDigitIdx - (diffStr.length - 1 - i)] = { char: diffStr[i], isDrop: false };
+                    }
+                }
+                let lineEnd = step.targetDigitIdx;
+                if (step.hasNext) {
+                    lineEnd = step.targetDigitIdx + 1;
+                    diffMap[lineEnd] = { char: String(step.nextDigit), isDrop: true };
+                }
+
+                cpuHissan.historyRows.push({
+                    prodMap,
+                    lineStart: Math.max(0, step.targetDigitIdx - prodStr.length + 1),
+                    lineEnd,
+                    diffMap
+                });
+
+                if (step.hasNext) {
+                    cpuHissan.currentStepIdx++;
+                    document.getElementById('opp-hissan-container').innerHTML = renderHissanHTML(cpuHissan, true);
+                    document.getElementById('opp-status-bar').textContent = `あいて: ${cpuHissan.currentStepIdx + 1}けた目に進んだ！`;
+                } else {
+                    cpuHissan.completed = true;
+                    document.getElementById('opp-hissan-container').innerHTML = renderHissanHTML(cpuHissan, true);
+                    document.getElementById('opp-red-maru').classList.remove('hidden');
+                    document.getElementById('opp-status-bar').textContent = '⚡ CPUが先にクリア！';
+                    clearInterval(battleState.cpuTimer);
+
+                    if (battleState.roundSolvedBy !== battleState.currentRound) {
+                        battleState.roundSolvedBy = battleState.currentRound;
+                        playSound('error');
+                        battleState.oppWins++;
+                        updateBattleHud();
+                        await sleep(1500);
+                        battleState.currentRound++;
+                        if (battleState.currentRound >= 5) {
+                            showBattleFinalResult();
+                        } else {
+                            loadBattleRoundProblem();
+                        }
+                    }
+                }
+            }, 3400);
+        }
+
+        function showBattleFinalResult() {
+            if (battleState.cpuTimer) clearInterval(battleState.cpuTimer);
+            const modal = document.getElementById('modal-battle-result');
+            const headline = document.getElementById('br-headline');
+
+            if (battleState.myWins > battleState.oppWins) {
+                playSound('fanfare');
+                headline.textContent = '🏆 あなたの かち！ おめでとう！';
+                headline.className = 'text-3xl font-black text-amber-500 mb-6';
+            } else if (battleState.myWins < battleState.oppWins) {
+                headline.textContent = '😢 あいての かち！ つぎはがんばろう！';
+                headline.className = 'text-3xl font-black text-sky-600 mb-6';
+            } else {
+                headline.textContent = '🤝 ひきわけ！';
+                headline.className = 'text-3xl font-black text-emerald-600 mb-6';
+            }
+
+            document.getElementById('br-my-stars').textContent = renderStars(battleState.myWins);
+            document.getElementById('br-my-wins').textContent = battleState.myWins;
+            document.getElementById('br-opp-stars').textContent = renderStars(battleState.oppWins);
+            document.getElementById('br-opp-wins').textContent = battleState.oppWins;
+
+            modal.classList.remove('hidden');
+        }
+
+        /* ==========================================================================
+           10. 画面遷移・初期化
+           ========================================================================== */
+        function switchScreen(targetId) {
+            ['screen-title', 'screen-lobby', 'screen-game'].forEach(id => {
+                const el = document.getElementById(id);
+                if (id === targetId) {
+                    el.classList.remove('hidden');
+                    el.classList.add('flex');
+                } else {
+                    el.classList.add('hidden');
+                    el.classList.remove('flex');
+                }
+            });
+
+            const isGame = targetId === 'screen-game';
+            const miniBrand = document.getElementById('header-mini-brand');
+            const spacer = document.getElementById('header-spacer');
+            const homeBtn = document.getElementById('btn-home');
+
+            if (isGame) {
+                miniBrand.classList.remove('hidden');
+                miniBrand.classList.add('flex');
+                spacer.classList.add('hidden');
+                homeBtn.classList.remove('hidden');
+            } else {
+                miniBrand.classList.add('hidden');
+                miniBrand.classList.remove('flex');
+                spacer.classList.remove('hidden');
+                homeBtn.classList.add('hidden');
+            }
+        }
+
+        function confirmReturnHome() {
+            playSound('click');
+            document.getElementById('modal-confirm').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            playSound('click');
+            document.getElementById('modal-confirm').classList.add('hidden');
+        }
+
+        function returnToTitle() {
+            playSound('click');
+            stopSoloTimer();
+            if (battleState.unsubscribe) battleState.unsubscribe();
+            if (battleState.cpuTimer) clearInterval(battleState.cpuTimer);
+            isAnimating = false;
+
+            document.getElementById('modal-confirm').classList.add('hidden');
+            document.getElementById('modal-stage-clear').classList.add('hidden');
+            document.getElementById('modal-battle-result').classList.add('hidden');
+            document.getElementById('solo-hud').classList.add('hidden');
+            document.getElementById('battle-hud').classList.add('hidden');
+
+            switchScreen('screen-title');
+        }
+
+        window.onload = function () {
+            setupIconsAndFavicon();
+            updateOptionButtonsUI();
+            resizeStage();
+        };
+    </script>
+</body>
+</html>
