@@ -4,9 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>商を立てましょう</title>
-    <meta property="og:title" content="商を立てましょう">
-    <meta property="og:description" content="【４年算数わり算の筆算】商を立てる練習アプリです。">
-    <meta property="og:type" content="website">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: 子どもにも読みやすい丸ゴシック -->
@@ -93,6 +90,20 @@
             position: relative;
             border: 1px dashed rgba(148, 163, 184, 0.32);
             border-radius: 4px;
+            flex-shrink: 0;
+        }
+        .hissan-cell-mini {
+            width: 30px;
+            height: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 800;
+            position: relative;
+            border: 1px dashed rgba(148, 163, 184, 0.32);
+            border-radius: 3px;
+            flex-shrink: 0;
         }
         /* ひき算の横線（1本の連続した線として描画） */
         .hissan-sub-line {
@@ -1906,23 +1917,40 @@
                         if (!iWonRound) {
                             playSound('error');
                             document.getElementById('opp-status-bar').textContent = '⚡ あいてが先に正解しました！';
+                        } else {
+                            document.getElementById('opp-status-bar').textContent = '🏆 あなたの勝ち！次の問題へ...';
                         }
 
-                        await sleep(1600);
-
-                        if (isHost) {
+                        // どちらか先に正解してから1.6秒後に自動で次の問題へ進む
+                        setTimeout(async () => {
+                            if (gameMode !== 'battle' || battleState.currentRound !== data.currentRound) return;
                             const nextRound = data.currentRound + 1;
-                            if (nextRound >= 5) {
-                                await net.updateRoom(roomId, { status: 'finished' });
+                            if (isHost) {
+                                if (nextRound >= 5) {
+                                    await net.updateRoom(roomId, { status: 'finished', updatedAt: Date.now() });
+                                } else {
+                                    await net.updateRoom(roomId, {
+                                        currentRound: nextRound,
+                                        roundWinner: null,
+                                        hostStateJson: '',
+                                        guestStateJson: '',
+                                        updatedAt: Date.now()
+                                    });
+                                }
                             } else {
-                                await net.updateRoom(roomId, {
-                                    currentRound: nextRound,
-                                    roundWinner: null,
-                                    hostStateJson: '',
-                                    guestStateJson: ''
-                                });
+                                // ゲスト側もホストの更新を待ちつつ、万一遅延した場合はローカル進行を同期
+                                setTimeout(async () => {
+                                    if (gameMode === 'battle' && battleState.currentRound === data.currentRound) {
+                                        if (nextRound >= 5) {
+                                            showBattleFinalResult();
+                                        } else {
+                                            battleState.currentRound = nextRound;
+                                            loadBattleRoundProblem();
+                                        }
+                                    }
+                                }, 900);
                             }
-                        }
+                        }, 1600);
                     }
 
                     if (data.currentRound !== battleState.currentRound && data.currentRound < 5) {
@@ -2019,9 +2047,9 @@
 
         async function handleBattleRoundSolved() {
             if (battleState.roundSolvedBy === battleState.currentRound) return;
-            battleState.roundSolvedBy = battleState.currentRound;
 
             if (battleState.role === 'cpu') {
+                battleState.roundSolvedBy = battleState.currentRound;
                 if (battleState.cpuTimer) clearInterval(battleState.cpuTimer);
                 battleState.myWins++;
                 updateBattleHud();
@@ -2035,14 +2063,21 @@
                 return;
             }
 
+            // まず自分のクリア状態（赤○表示用）を相手に送信する
+            await syncBattleStateToCloud();
+
             const net = window.NetBridge;
             const snap = await net.getRoom(battleState.roomId);
-            if (snap.exists() && !snap.data().roundWinner) {
+            const roomData = snap.exists() ? snap.data() : null;
+
+            // まだ誰もこのラウンドの勝者になっていなければ、自分が勝者として登録する
+            if (roomData && !roomData.roundWinner) {
                 const isHost = battleState.role === 'host';
                 await net.updateRoom(battleState.roomId, {
                     roundWinner: battleState.role,
-                    hostWins: isHost ? snap.data().hostWins + 1 : snap.data().hostWins,
-                    guestWins: !isHost ? snap.data().guestWins + 1 : snap.data().guestWins
+                    hostWins: isHost ? (roomData.hostWins || 0) + 1 : (roomData.hostWins || 0),
+                    guestWins: !isHost ? (roomData.guestWins || 0) + 1 : (roomData.guestWins || 0),
+                    updatedAt: Date.now()
                 });
             }
         }
