@@ -4,9 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>商を立てましょう</title>
-    <meta property="og:title" content="商を立てましょう">
-    <meta property="og:description" content="【４年算数わり算の筆算】商を立てる練習アプリです。">
-    <meta property="og:type" content="website">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: 子どもにも読みやすい丸ゴシック -->
@@ -195,6 +192,16 @@
             color: #ef4444;
         }
 
+        /* 勝者の大きな★出現アニメーション */
+        @keyframes starPop {
+            0% { transform: scale(0.2) rotate(-25deg); opacity: 0; }
+            65% { transform: scale(1.1) rotate(6deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        .winner-star-pop {
+            animation: starPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
         ::-webkit-scrollbar {
             display: none;
         }
@@ -224,7 +231,7 @@
                         <span class="text-xs opacity-90">(<span id="hud-q-num">1</span>/3問)</span>
                     </div>
                     <div id="hud-timer-box" class="bg-white border-2 border-rose-400 text-rose-600 px-4 py-1 rounded-full font-black text-base shadow flex items-center gap-1.5">
-                        <span>⏱ のこり</span>
+                        <span>⏱ 残り</span>
                         <span id="hud-timer" class="text-xl tabular-nums">180</span>
                         <span class="text-xs">びょう</span>
                     </div>
@@ -240,8 +247,8 @@
                     <span class="text-xs font-extrabold text-sky-700 bg-sky-100 px-2.5 py-0.5 rounded-full">合言葉: <span id="hud-room-id">----</span></span>
                     <span class="font-black text-slate-700 text-sm">第 <span id="hud-round" class="text-sky-600 text-lg">1</span> / 5 問</span>
                     <div class="flex items-center gap-1 text-sm font-black">
-                        <span class="text-blue-600">あなた:</span>
-                        <span id="hud-my-stars" class="text-amber-500 text-base tracking-widest">☆☆☆☆☆</span>
+                        <span class="text-red-600">あなた:</span>
+                        <span id="hud-my-stars" class="text-red-500 text-base tracking-widest">☆☆☆☆☆</span>
                     </div>
                 </div>
 
@@ -281,7 +288,7 @@
                     <div class="flex items-center justify-between mb-2">
                         <h2 class="text-lg font-black text-slate-700 flex items-center gap-2">
                             <span class="bg-emerald-500 text-white w-7 h-7 rounded-full inline-flex items-center justify-center text-sm">1</span>
-                            もんだいの しゅるいを えらぼう
+                            問題の種類を選ぼう
                         </h2>
                         <button onclick="selectAllMix()" class="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white text-xs font-black px-3.5 py-1.5 rounded-full shadow active:scale-95 transition">
                             ✨ おまかせ全ミックス
@@ -325,7 +332,7 @@
                 <div class="col-span-5 flex flex-col justify-between">
                     <h2 class="text-lg font-black text-slate-700 flex items-center gap-2 mb-2">
                         <span class="bg-sky-500 text-white w-7 h-7 rounded-full inline-flex items-center justify-center text-sm">2</span>
-                        あそびかたを えらぼう
+                        遊び方を選ぼう
                     </h2>
 
                     <!-- 1人モードカード -->
@@ -335,7 +342,7 @@
                             <span class="text-xs font-bold bg-amber-200 text-amber-900 px-2.5 py-0.5 rounded-full">180秒チャレンジ</span>
                         </div>
                         <p class="text-xs text-slate-600 font-bold mb-3 leading-relaxed">
-                            1問10pt！3問クリアごとにボーナス100pt＆のこり秒数も得点になるよ！
+                            1問10pt！3問クリアごとにボーナス100pt＆残り秒数も得点になるよ！
                         </p>
                         <button onclick="startSoloGame()" class="w-full py-3 bg-gradient-to-b from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-white font-black text-lg rounded-xl shadow-md active:translate-y-0.5 transition">
                             1人で スタート！
@@ -366,7 +373,7 @@
                     <h2 class="text-3xl font-black text-slate-800">⚡ 4けたの合言葉で 通信対戦</h2>
                 </div>
                 <p class="text-sm font-bold text-slate-500 mb-6">
-                    2台のパソコンで同じ「4けたの数字」を入れると対戦がはじまります（5問勝負）
+                    2台のパソコンで同じ「4けたの数字」を入れると対戦が始まります（5問勝負）
                 </p>
 
                 <div id="lobby-choice-area" class="grid grid-cols-2 gap-6 mb-6">
@@ -492,7 +499,14 @@
                         <svg width="340" height="340" viewBox="0 0 340 340" class="overflow-visible">
                             <circle cx="170" cy="170" r="135" fill="none" stroke="#ef4444" stroke-width="22" stroke-linecap="round" class="red-maru-path" />
                         </svg>
-                        <div class="absolute bottom-6 bg-red-600 text-white font-black text-2xl px-6 py-1.5 rounded-full shadow-lg pop-anim">
+                        <!-- 勝者用の大きな赤★（赤○に重ねて表示され、上のバッジへ吸収される） -->
+                        <div id="my-winner-star" class="hidden absolute inset-0 flex items-center justify-center pointer-events-none z-40">
+                            <svg width="300" height="300" viewBox="0 0 100 100" class="drop-shadow-xl">
+                                <polygon points="50,6 63,35 95,38 71,59 78,90 50,74 22,90 29,59 5,38 37,35"
+                                    fill="#ef4444" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" />
+                            </svg>
+                        </div>
+                        <div id="my-maru-label" class="absolute bottom-6 bg-red-600 text-white font-black text-2xl px-6 py-1.5 rounded-full shadow-lg pop-anim">
                             だいせいかい！
                         </div>
                     </div>
@@ -503,9 +517,9 @@
                     <div class="flex items-center justify-between border-b border-slate-600 pb-2">
                         <div class="flex items-center gap-1.5">
                             <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                            <span class="font-black text-sm text-sky-300">あいての画面</span>
+                            <span class="font-black text-sm text-sky-300">相手の画面</span>
                         </div>
-                        <span id="opp-stars" class="text-amber-400 text-sm font-black tracking-widest">☆☆☆☆☆</span>
+                        <span id="opp-stars" class="text-emerald-400 text-sm font-black tracking-widest">☆☆☆☆☆</span>
                     </div>
 
                     <!-- 相手の筆算ミニ表示エリア -->
@@ -518,6 +532,13 @@
                             <svg width="160" height="160" viewBox="0 0 340 340">
                                 <circle cx="170" cy="170" r="135" fill="none" stroke="#ef4444" stroke-width="26" stroke-linecap="round" class="red-maru-path" />
                             </svg>
+                            <!-- 相手が勝った時の大きな緑★ -->
+                            <div id="opp-winner-star" class="hidden absolute inset-0 flex items-center justify-center pointer-events-none z-40">
+                                <svg width="145" height="145" viewBox="0 0 100 100" class="drop-shadow-lg">
+                                    <polygon points="50,6 63,35 95,38 71,59 78,90 50,74 22,90 29,59 5,38 37,35"
+                                        fill="#10b981" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" />
+                                </svg>
+                            </div>
                         </div>
                     </div>
 
@@ -582,9 +603,9 @@
                     <!-- 第2段階: 残り時間ボーナス（一呼吸おいてからアニメーション） -->
                     <div id="sc-step2-row" class="flex items-center justify-between py-2 px-3 rounded-xl bg-white border border-slate-200 opacity-40 transition-all duration-300">
                         <div>
-                            <div class="font-black text-rose-600 text-base">② のこり時間ボーナス！</div>
+                            <div class="font-black text-rose-600 text-base">② 残り時間ボーナス！</div>
                             <div class="text-xs font-bold text-slate-500">
-                                のこり <span id="sc-rem-sec" class="text-rose-600 font-black text-sm">0</span> びょう × 1pt
+                                残り <span id="sc-rem-sec" class="text-rose-600 font-black text-sm">0</span> びょう × 1pt
                             </div>
                         </div>
                         <div class="text-2xl font-black text-rose-500 tabular-nums">
@@ -610,18 +631,18 @@
         <!-- ==================== 5. 対戦リザルトモーダル（5回勝負結果） ==================== -->
         <div id="modal-battle-result" class="hidden absolute inset-0 bg-slate-900/80 backdrop-blur-sm z-40 flex items-center justify-center p-6">
             <div class="w-full max-w-xl bg-white rounded-3xl border-4 border-sky-400 p-8 text-center shadow-2xl">
-                <div class="text-sm font-black text-sky-600 mb-1">⚡ 5回勝負 けっかはっぴょう！</div>
+                <div class="text-sm font-black text-sky-600 mb-1">⚡ 5回勝負 結果発表！</div>
                 <h2 id="br-headline" class="text-4xl font-black text-slate-800 mb-6">🏆 あなたの かち！</h2>
 
                 <div class="grid grid-cols-2 gap-4 mb-6">
-                    <div class="bg-blue-50 border-2 border-blue-300 rounded-2xl p-4">
-                        <div class="text-sm font-black text-blue-800 mb-1">あなた</div>
-                        <div id="br-my-stars" class="text-2xl text-amber-500 font-black mb-1">★★★☆☆</div>
+                    <div class="bg-red-50 border-2 border-red-300 rounded-2xl p-4">
+                        <div class="text-sm font-black text-red-700 mb-1">あなた</div>
+                        <div id="br-my-stars" class="text-2xl text-red-500 font-black mb-1">★★★☆☆</div>
                         <div class="text-3xl font-black text-slate-800"><span id="br-my-wins">0</span> 勝</div>
                     </div>
-                    <div class="bg-slate-100 border-2 border-slate-300 rounded-2xl p-4">
-                        <div class="text-sm font-black text-slate-700 mb-1">あいて</div>
-                        <div id="br-opp-stars" class="text-2xl text-amber-500 font-black mb-1">★★☆☆☆</div>
+                    <div class="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-4">
+                        <div class="text-sm font-black text-emerald-700 mb-1">相手</div>
+                        <div id="br-opp-stars" class="text-2xl text-emerald-500 font-black mb-1">★★☆☆☆</div>
                         <div class="text-3xl font-black text-slate-800"><span id="br-opp-wins">0</span> 勝</div>
                     </div>
                 </div>
@@ -1759,7 +1780,11 @@
             currentRound: 0,
             myWins: 0,
             oppWins: 0,
-            roundSolvedBy: null,
+            roundWinnerRole: null,
+            mySolvedCurrent: false,
+            oppSolvedCurrent: false,
+            advancingRound: false,
+            starAnimPlayedForRound: -1,
             unsubscribe: null,
             cpuTimer: null
         };
@@ -1787,6 +1812,51 @@
             );
         }
 
+        /**
+         * 勝者の大きな★を赤○の上に表示し、上の★バッジ位置へ縮小しながら吸収させるアニメーション
+         */
+        async function playStarAbsorbAnimation(isMeWinner, newWinCount) {
+            const starEl = document.getElementById(isMeWinner ? 'my-winner-star' : 'opp-winner-star');
+            const targetBadge = document.getElementById(isMeWinner ? 'hud-my-stars' : 'opp-stars');
+            if (!starEl || !targetBadge) return;
+
+            starEl.style.transition = 'none';
+            starEl.style.transform = 'translate(0px, 0px) scale(1)';
+            starEl.style.opacity = '1';
+            starEl.classList.remove('hidden', 'winner-star-pop');
+            void starEl.offsetWidth;
+            starEl.classList.add('winner-star-pop');
+
+            await sleep(550);
+
+            const starRect = starEl.getBoundingClientRect();
+            const badgeRect = targetBadge.getBoundingClientRect();
+            const stageEl = document.getElementById('game-stage');
+            const scale = stageEl ? (stageEl.getBoundingClientRect().width / 1280) : 1;
+
+            const dx = ((badgeRect.left + badgeRect.width / 2) - (starRect.left + starRect.width / 2)) / (scale || 1);
+            const dy = ((badgeRect.top + badgeRect.height / 2) - (starRect.top + starRect.height / 2)) / (scale || 1);
+
+            starEl.classList.remove('winner-star-pop');
+            starEl.style.transition = 'transform 0.55s cubic-bezier(0.34, 1.3, 0.64, 1), opacity 0.45s ease-in';
+            starEl.style.transform = `translate(${dx}px, ${dy}px) scale(0.08)`;
+            starEl.style.opacity = '0.2';
+
+            await sleep(520);
+            starEl.classList.add('hidden');
+            starEl.style.transition = 'none';
+            starEl.style.transform = '';
+            starEl.style.opacity = '1';
+
+            playSound('coin');
+            if (isMeWinner) {
+                battleState.myWins = newWinCount;
+            } else {
+                battleState.oppWins = newWinCount;
+            }
+            updateBattleHud();
+        }
+
         async function createBattleRoom() {
             playSound('click');
             const net = window.NetBridge;
@@ -1800,7 +1870,11 @@
                 currentRound: 0,
                 myWins: 0,
                 oppWins: 0,
-                roundSolvedBy: null,
+                roundWinnerRole: null,
+                mySolvedCurrent: false,
+                oppSolvedCurrent: false,
+                advancingRound: false,
+                starAnimPlayedForRound: -1,
                 unsubscribe: null,
                 cpuTimer: null
             };
@@ -1821,6 +1895,8 @@
                     hostWins: 0,
                     guestWins: 0,
                     roundWinner: null,
+                    hostSolvedRound: -1,
+                    guestSolvedRound: -1,
                     hostStateJson: '',
                     guestStateJson: '',
                     updatedAt: Date.now()
@@ -1862,7 +1938,11 @@
                     currentRound: 0,
                     myWins: 0,
                     oppWins: 0,
-                    roundSolvedBy: null,
+                    roundWinnerRole: null,
+                    mySolvedCurrent: false,
+                    oppSolvedCurrent: false,
+                    advancingRound: false,
+                    starAnimPlayedForRound: -1,
                     unsubscribe: null,
                     cpuTimer: null
                 };
@@ -1894,10 +1974,10 @@
 
                 if (data.status === 'playing') {
                     const isHost = battleState.role === 'host';
-                    battleState.myWins = isHost ? data.hostWins : data.guestWins;
-                    battleState.oppWins = isHost ? data.guestWins : data.hostWins;
-                    updateBattleHud();
+                    const serverMyWins = isHost ? (data.hostWins || 0) : (data.guestWins || 0);
+                    const serverOppWins = isHost ? (data.guestWins || 0) : (data.hostWins || 0);
 
+                    // 相手のリアルタイム進行を描画
                     const oppJson = isHost ? data.guestStateJson : data.hostStateJson;
                     if (oppJson) {
                         try {
@@ -1905,7 +1985,7 @@
                             document.getElementById('opp-hissan-container').innerHTML = renderHissanHTML(oppParsed, true);
                             if (oppParsed.completed) {
                                 document.getElementById('opp-red-maru').classList.remove('hidden');
-                                document.getElementById('opp-status-bar').textContent = '🎉 あいてが先にクリア！';
+                                document.getElementById('opp-status-bar').textContent = '🎉 相手が せいかい！';
                             } else {
                                 document.getElementById('opp-red-maru').classList.add('hidden');
                                 document.getElementById('opp-status-bar').textContent =
@@ -1914,17 +1994,36 @@
                         } catch (e) {}
                     }
 
-                    if (data.roundWinner && battleState.roundSolvedBy !== data.currentRound) {
-                        battleState.roundSolvedBy = data.currentRound;
+                    // 勝者が決まった瞬間の★吸収アニメーション処理
+                    if (data.roundWinner && battleState.starAnimPlayedForRound !== data.currentRound) {
+                        battleState.starAnimPlayedForRound = data.currentRound;
+                        battleState.roundWinnerRole = data.roundWinner;
                         const iWonRound = data.roundWinner === battleState.role;
-                        if (!iWonRound) {
-                            playSound('error');
-                            document.getElementById('opp-status-bar').textContent = '⚡ あいてが先に正解しました！';
-                        } else {
-                            document.getElementById('opp-status-bar').textContent = '🏆 あなたの勝ち！次の問題へ...';
-                        }
 
-                        // どちらか先に正解してから1.6秒後に自動で次の問題へ進む
+                        if (iWonRound) {
+                            document.getElementById('my-maru-label').textContent = '⚡ 1番のり！★ゲット！';
+                            playStarAbsorbAnimation(true, serverMyWins);
+                        } else {
+                            playSound('error');
+                            document.getElementById('opp-red-maru').classList.remove('hidden');
+                            document.getElementById('opp-status-bar').textContent = '⚡ 相手が先に正解！きみも最後まで解こう！';
+                            playStarAbsorbAnimation(false, serverOppWins);
+                        }
+                    } else if (!data.roundWinner) {
+                        battleState.myWins = serverMyWins;
+                        battleState.oppWins = serverOppWins;
+                        updateBattleHud();
+                    }
+
+                    // 両者とも現在のラウンドを正解したか確認
+                    const hostDone = (data.hostSolvedRound ?? -1) >= data.currentRound;
+                    const guestDone = (data.guestSolvedRound ?? -1) >= data.currentRound;
+
+                    if (hostDone && guestDone && !battleState.advancingRound && battleState.currentRound === data.currentRound) {
+                        battleState.advancingRound = true;
+                        document.getElementById('my-maru-label').textContent = 'ふたりともせいかい！つぎの問題へ';
+                        document.getElementById('opp-status-bar').textContent = '✨ つぎの問題へすすみます！';
+
                         setTimeout(async () => {
                             if (gameMode !== 'battle' || battleState.currentRound !== data.currentRound) return;
                             const nextRound = data.currentRound + 1;
@@ -1941,10 +2040,11 @@
                                     });
                                 }
                             } else {
-                                // ゲスト側もホストの更新を待ちつつ、万一遅延した場合はローカル進行を同期
-                                setTimeout(async () => {
+                                setTimeout(() => {
                                     if (gameMode === 'battle' && battleState.currentRound === data.currentRound) {
                                         if (nextRound >= 5) {
+                                            battleState.myWins = serverMyWins;
+                                            battleState.oppWins = serverOppWins;
                                             showBattleFinalResult();
                                         } else {
                                             battleState.currentRound = nextRound;
@@ -1953,10 +2053,12 @@
                                     }
                                 }, 900);
                             }
-                        }, 1600);
+                        }, 1500);
                     }
 
                     if (data.currentRound !== battleState.currentRound && data.currentRound < 5) {
+                        battleState.myWins = serverMyWins;
+                        battleState.oppWins = serverOppWins;
                         battleState.currentRound = data.currentRound;
                         loadBattleRoundProblem();
                     }
@@ -1964,12 +2066,11 @@
 
                 if (data.status === 'finished') {
                     const isHost = battleState.role === 'host';
-                    battleState.myWins = isHost ? data.hostWins : data.guestWins;
-                    battleState.oppWins = isHost ? data.guestWins : data.hostWins;
+                    battleState.myWins = isHost ? (data.hostWins || 0) : (data.guestWins || 0);
+                    battleState.oppWins = isHost ? (data.guestWins || 0) : (data.hostWins || 0);
+                    updateBattleHud();
                     showBattleFinalResult();
                 }
-            }, (error) => {
-                console.error("Snapshot error:", error);
             });
         }
 
@@ -1983,7 +2084,11 @@
                 currentRound: 0,
                 myWins: 0,
                 oppWins: 0,
-                roundSolvedBy: null,
+                roundWinnerRole: null,
+                mySolvedCurrent: false,
+                oppSolvedCurrent: false,
+                advancingRound: false,
+                starAnimPlayedForRound: -1,
                 unsubscribe: null,
                 cpuTimer: null
             };
@@ -2015,8 +2120,16 @@
         }
 
         function loadBattleRoundProblem() {
+            battleState.roundWinnerRole = null;
+            battleState.mySolvedCurrent = false;
+            battleState.oppSolvedCurrent = false;
+            battleState.advancingRound = false;
+
             document.getElementById('my-red-maru').classList.add('hidden');
+            document.getElementById('my-winner-star').classList.add('hidden');
+            document.getElementById('my-maru-label').textContent = 'だいせいかい！';
             document.getElementById('opp-red-maru').classList.add('hidden');
+            document.getElementById('opp-winner-star').classList.add('hidden');
             document.getElementById('error-bubble').classList.add('hidden');
             document.getElementById('opp-status-bar').textContent = '商を考えています...';
 
@@ -2048,21 +2161,41 @@
             } catch (e) {}
         }
 
+        async function checkCpuBothSolvedAndAdvance() {
+            if (!battleState.mySolvedCurrent || !battleState.oppSolvedCurrent) return;
+            if (battleState.advancingRound) return;
+            battleState.advancingRound = true;
+
+            document.getElementById('my-maru-label').textContent = 'ふたりともせいかい！つぎの問題へ';
+            document.getElementById('opp-status-bar').textContent = '✨ つぎの問題へすすみます！';
+
+            await sleep(1500);
+            if (gameMode !== 'battle') return;
+            battleState.currentRound++;
+            if (battleState.currentRound >= 5) {
+                showBattleFinalResult();
+            } else {
+                loadBattleRoundProblem();
+            }
+        }
+
         async function handleBattleRoundSolved() {
-            if (battleState.roundSolvedBy === battleState.currentRound) return;
+            if (battleState.mySolvedCurrent) return;
+            battleState.mySolvedCurrent = true;
 
             if (battleState.role === 'cpu') {
-                battleState.roundSolvedBy = battleState.currentRound;
-                if (battleState.cpuTimer) clearInterval(battleState.cpuTimer);
-                battleState.myWins++;
-                updateBattleHud();
-                await sleep(1400);
-                battleState.currentRound++;
-                if (battleState.currentRound >= 5) {
-                    showBattleFinalResult();
+                if (!battleState.roundWinnerRole) {
+                    battleState.roundWinnerRole = 'me';
+                    document.getElementById('my-maru-label').textContent = '⚡ 1番のり！★ゲット！';
+                    await playStarAbsorbAnimation(true, battleState.myWins + 1);
                 } else {
-                    loadBattleRoundProblem();
+                    document.getElementById('my-maru-label').textContent = 'だいせいかい！';
                 }
+
+                if (!battleState.oppSolvedCurrent) {
+                    document.getElementById('my-maru-label').textContent = '相手がこまっていたら教えてあげよう！';
+                }
+                await checkCpuBothSolvedAndAdvance();
                 return;
             }
 
@@ -2072,14 +2205,24 @@
             const net = window.NetBridge;
             const snap = await net.getRoom(battleState.roomId);
             const roomData = snap.exists() ? snap.data() : null;
+            const isHost = battleState.role === 'host';
+            const solvedField = isHost ? 'hostSolvedRound' : 'guestSolvedRound';
 
-            // まだ誰もこのラウンドの勝者になっていなければ、自分が勝者として登録する
             if (roomData && !roomData.roundWinner) {
-                const isHost = battleState.role === 'host';
+                // 自分が先に正解した勝者！
                 await net.updateRoom(battleState.roomId, {
                     roundWinner: battleState.role,
+                    [solvedField]: battleState.currentRound,
                     hostWins: isHost ? (roomData.hostWins || 0) + 1 : (roomData.hostWins || 0),
                     guestWins: !isHost ? (roomData.guestWins || 0) + 1 : (roomData.guestWins || 0),
+                    updatedAt: Date.now()
+                });
+                document.getElementById('my-maru-label').textContent = '相手がこまっていたら教えてあげよう！';
+            } else {
+                // 相手がすでに正解していた場合：自分の正解完了だけ通知して次ラウンドへ進む
+                document.getElementById('my-maru-label').textContent = 'だいせいかい！つぎの問題へ';
+                await net.updateRoom(battleState.roomId, {
+                    [solvedField]: battleState.currentRound,
                     updatedAt: Date.now()
                 });
             }
@@ -2091,7 +2234,7 @@
             document.getElementById('opp-hissan-container').innerHTML = renderHissanHTML(cpuHissan, true);
 
             battleState.cpuTimer = setInterval(async () => {
-                if (battleState.roundSolvedBy === battleState.currentRound) {
+                if (battleState.oppSolvedCurrent) {
                     clearInterval(battleState.cpuTimer);
                     return;
                 }
@@ -2127,27 +2270,24 @@
                 if (step.hasNext) {
                     cpuHissan.currentStepIdx++;
                     document.getElementById('opp-hissan-container').innerHTML = renderHissanHTML(cpuHissan, true);
-                    document.getElementById('opp-status-bar').textContent = `あいて: ${cpuHissan.currentStepIdx + 1}けた目に進んだ！`;
+                    document.getElementById('opp-status-bar').textContent = `相手: ${cpuHissan.currentStepIdx + 1}けた目に進んだ！`;
                 } else {
                     cpuHissan.completed = true;
+                    battleState.oppSolvedCurrent = true;
                     document.getElementById('opp-hissan-container').innerHTML = renderHissanHTML(cpuHissan, true);
                     document.getElementById('opp-red-maru').classList.remove('hidden');
-                    document.getElementById('opp-status-bar').textContent = '⚡ CPUが先にクリア！';
                     clearInterval(battleState.cpuTimer);
 
-                    if (battleState.roundSolvedBy !== battleState.currentRound) {
-                        battleState.roundSolvedBy = battleState.currentRound;
+                    if (!battleState.roundWinnerRole) {
+                        battleState.roundWinnerRole = 'cpu';
                         playSound('error');
-                        battleState.oppWins++;
-                        updateBattleHud();
-                        await sleep(1500);
-                        battleState.currentRound++;
-                        if (battleState.currentRound >= 5) {
-                            showBattleFinalResult();
-                        } else {
-                            loadBattleRoundProblem();
-                        }
+                        document.getElementById('opp-status-bar').textContent = '⚡ 相手が先に正解！きみも最後まで解こう！';
+                        await playStarAbsorbAnimation(false, battleState.oppWins + 1);
+                    } else {
+                        document.getElementById('opp-status-bar').textContent = '🎉 相手が せいかい！';
                     }
+
+                    await checkCpuBothSolvedAndAdvance();
                 }
             }, 3400);
         }
@@ -2159,10 +2299,10 @@
 
             if (battleState.myWins > battleState.oppWins) {
                 playSound('fanfare');
-                headline.textContent = '🏆 あなたの かち！ おめでとう！';
+                headline.textContent = '🏆 あなたの勝ち！おめでとう';
                 headline.className = 'text-3xl font-black text-amber-500 mb-6';
             } else if (battleState.myWins < battleState.oppWins) {
-                headline.textContent = '😢 あいての かち！ つぎはがんばろう！';
+                headline.textContent = '😢 相手の勝ち！次はがんばろう！';
                 headline.className = 'text-3xl font-black text-sky-600 mb-6';
             } else {
                 headline.textContent = '🤝 ひきわけ！';
