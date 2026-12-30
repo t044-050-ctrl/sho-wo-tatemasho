@@ -2,11 +2,8 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>商を立てましょう</title>
-    <meta property="og:title" content="商を立てましょう">
-    <meta property="og:description" content="【４年算数わり算の筆算】商を立てる練習アプリです。">
-    <meta property="og:type" content="website">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: 子どもにも読みやすい丸ゴシック -->
@@ -218,85 +215,6 @@
 
         ::-webkit-scrollbar {
             display: none;
-        }
-
-        /* スマートフォンでは固定ステージを解除し、縦スクロールできる画面にする */
-        @media (max-width: 700px) {
-            html, body {
-                width: 100%; height: auto; min-height: 100%;
-                overflow-x: hidden; overflow-y: auto;
-                display: block; -webkit-overflow-scrolling: touch;
-            }
-            #game-stage {
-                width: 100%; height: auto; min-height: 100vh; min-height: 100dvh;
-                transform: none !important; border-radius: 0; box-shadow: none;
-                overflow: visible;
-            }
-            #app-header {
-                height: auto; min-height: 3.5rem; padding: .5rem .65rem;
-                align-items: flex-start; gap: .4rem;
-            }
-            #app-header > div:last-child { gap: .35rem; flex-wrap: wrap; justify-content: flex-end; }
-            #btn-mute, #btn-home { padding: .35rem .6rem; font-size: .75rem; }
-            #header-mini-brand { padding: .3rem .55rem; gap: .35rem; }
-            #header-mini-brand span { font-size: .72rem; }
-            #header-icon-slot { width: 1.5rem; height: 1.5rem; }
-            #solo-hud, #battle-hud { margin: 0; gap: .3rem; flex-wrap: wrap; justify-content: center; }
-            #solo-hud > div, #battle-hud { padding-left: .5rem; padding-right: .5rem; font-size: .68rem; }
-            #screen-title, #screen-lobby { flex: none; min-height: calc(100dvh - 3.5rem); justify-content: flex-start; padding: 1rem .75rem 1.5rem; }
-            #screen-title > div:first-child { gap: .65rem; margin-bottom: .9rem; }
-            #title-hero-icon { width: 3.5rem; height: 3.5rem; }
-            #screen-title h1 { font-size: clamp(1.45rem, 7vw, 2.25rem); line-height: 1.2; letter-spacing: .02em; }
-            #screen-title > div:first-child > div:last-child > div { font-size: .58rem; line-height: 1.35; }
-            #screen-title > div:nth-child(2) {
-                display: flex; flex-direction: column; width: 100%; gap: .9rem;
-                padding: 1rem; border-width: 3px; border-radius: 1.25rem;
-            }
-            #screen-title > div:nth-child(2) > div { width: 100%; padding: 0; border: 0; }
-            #screen-title > div:nth-child(2) > div:first-child { border-bottom: 2px dashed #e2e8f0; padding-bottom: .85rem; }
-            #screen-title h2 { font-size: .95rem; }
-            #screen-title .grid-cols-12 { display: flex; }
-            #screen-title .grid-cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            #screen-title .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-            #screen-title .opt-btn { padding: .55rem .25rem; font-size: .72rem; }
-            #screen-title .bg-amber-50, #screen-title .bg-sky-50 { padding: .85rem; }
-            #screen-title .text-lg { font-size: 1rem; }
-            #screen-lobby > div { padding: 1.1rem .9rem; border-width: 3px; }
-            #screen-lobby h2 { font-size: 1.35rem; line-height: 1.3; }
-            #screen-lobby input { max-width: 100%; }
-            #screen-game { flex: none; min-height: calc(100dvh - 3.5rem); height: auto; padding: .4rem .65rem 1rem; gap: .65rem; }
-            #screen-game > div:first-child { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: .6rem; }
-            #screen-game > div:first-child > aside:first-child {
-                width: 100%; margin: 0; padding: .65rem; border-radius: 1rem;
-            }
-            #screen-game > div:first-child > aside:first-child > ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem; }
-            #screen-game > div:first-child > aside:first-child li { padding: .35rem .45rem; font-size: .7rem; gap: .25rem; }
-            #screen-game > div:first-child > aside:first-child li span:last-child { font-size: .58rem; }
-            #guide-hint-box { margin-top: .45rem; padding: .45rem; font-size: .68rem; }
-            #my-board-wrapper { width: 100%; max-width: none; min-height: 330px; height: auto; padding: 2.6rem .35rem .65rem; border-width: 3px; border-radius: 1rem; overflow: auto; }
-            #my-hissan-container { max-width: 100%; overflow-x: auto; justify-content: flex-start; }
-            #error-bubble { top: .3rem; right: .3rem; font-size: .68rem; padding: .3rem .5rem; }
-            #my-red-maru svg { width: min(75vw, 300px); height: auto; }
-            #my-maru-label { bottom: .35rem; font-size: 1rem; padding: .35rem .8rem; }
-            #opponent-monitor { width: 100%; height: 210px; }
-            #screen-game > div:last-child { padding-top: 0; }
-            #screen-game > div:last-child > div {
-                width: 100%; padding: .5rem; border-radius: 1rem;
-                display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .4rem;
-            }
-            #screen-game .num-btn { width: 100%; height: 48px; padding: .2rem; font-size: 1.15rem; }
-            #screen-game > div:last-child > div > .w-2 { display: none; }
-            #screen-game #btn-submit { width: 100%; height: 48px; margin: 0; font-size: .85rem; }
-            #modal-stage-clear, #modal-battle-result, #modal-confirm, #modal-certificate { position: fixed; overflow-y: auto; padding: .75rem; }
-            #modal-stage-clear > div, #modal-battle-result > div, #modal-confirm > div, #cert-card { padding: 1rem; border-width: 3px; }
-            #modal-battle-result h2 { font-size: 1.65rem; }
-            #modal-stage-clear h2 { font-size: 1.35rem; }
-        }
-
-        @media (max-width: 380px) {
-            #screen-title .grid-cols-3 { grid-template-columns: 1fr; }
-            #screen-game > div:last-child > div { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-            #app-header { flex-wrap: wrap; }
         }
     </style>
 </head>
@@ -635,10 +553,9 @@
                 </aside>
             </div>
 
-            <!-- 下部：一列に並んだ数字ボタン(0〜9)・消す・面取り正方形の決定ボタン -->
+            <!-- 下部：一列に並んだ数字ボタン(1〜9・0)・消す・面取り正方形の決定ボタン -->
             <div class="w-full pt-3 flex items-center justify-center">
                 <div class="bg-white/95 backdrop-blur border-2 border-slate-300 rounded-2xl px-4 py-2.5 shadow-lg flex items-center gap-2">
-                    <button onclick="inputDigit(0)" class="num-btn w-14 h-14 bg-white hover:bg-amber-50 text-slate-800 font-black text-2xl rounded-xl border-2 border-slate-300">0</button>
                     <button onclick="inputDigit(1)" class="num-btn w-14 h-14 bg-white hover:bg-amber-50 text-slate-800 font-black text-2xl rounded-xl border-2 border-slate-300">1</button>
                     <button onclick="inputDigit(2)" class="num-btn w-14 h-14 bg-white hover:bg-amber-50 text-slate-800 font-black text-2xl rounded-xl border-2 border-slate-300">2</button>
                     <button onclick="inputDigit(3)" class="num-btn w-14 h-14 bg-white hover:bg-amber-50 text-slate-800 font-black text-2xl rounded-xl border-2 border-slate-300">3</button>
@@ -648,6 +565,7 @@
                     <button onclick="inputDigit(7)" class="num-btn w-14 h-14 bg-white hover:bg-amber-50 text-slate-800 font-black text-2xl rounded-xl border-2 border-slate-300">7</button>
                     <button onclick="inputDigit(8)" class="num-btn w-14 h-14 bg-white hover:bg-amber-50 text-slate-800 font-black text-2xl rounded-xl border-2 border-slate-300">8</button>
                     <button onclick="inputDigit(9)" class="num-btn w-14 h-14 bg-white hover:bg-amber-50 text-slate-800 font-black text-2xl rounded-xl border-2 border-slate-300">9</button>
+                    <button onclick="inputDigit(0)" class="num-btn w-14 h-14 bg-white hover:bg-amber-50 text-slate-800 font-black text-2xl rounded-xl border-2 border-slate-300">0</button>
 
                     <div class="w-2"></div>
 
@@ -2879,4 +2797,3 @@
     </script>
 </body>
 </html>
-
